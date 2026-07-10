@@ -28001,7 +28001,7 @@ GameObject:
   - component: {fileID: 167815889}
   - component: {fileID: 167815892}
   - component: {fileID: 167815891}
-  m_Layer: 5
+  m_Layer: 0
   m_Name: SnowParticles
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -167862,7 +167862,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5143813541710322554, guid: 74a9a6a9f86a1f043924a443be4b328a, type: 3}
       propertyPath: m_Name
-      value: Directional Light (1)
+      value: Scene Light
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
