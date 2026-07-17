@@ -25650,9 +25650,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 8763101913705298807, guid: 5a577542a281e0a448dc3b383023e1f2, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2048291303}
-    - targetCorrespondingSourceObject: {fileID: 8763101913705298807, guid: 5a577542a281e0a448dc3b383023e1f2, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2048291309}
   m_SourcePrefab: {fileID: 100100000, guid: 5a577542a281e0a448dc3b383023e1f2, type: 3}
 --- !u!1 &152744325
 GameObject:
@@ -38505,7 +38502,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1824131172359750263, guid: ed23f90b39ac3f14da9a17c6042c5d8c, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.5
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 1824131172359750263, guid: ed23f90b39ac3f14da9a17c6042c5d8c, type: 3}
       propertyPath: m_LocalPosition.z
@@ -49202,6 +49199,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 1106884040891326782, guid: 459c00dc69535d94d962d9c744a5bce0, type: 3}
       insertIndex: -1
       addedObject: {fileID: 435458572}
+    - targetCorrespondingSourceObject: {fileID: 1106884040891326782, guid: 459c00dc69535d94d962d9c744a5bce0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 435458576}
   m_SourcePrefab: {fileID: 100100000, guid: 459c00dc69535d94d962d9c744a5bce0, type: 3}
 --- !u!1 &264088356
 GameObject:
@@ -77416,7 +77416,7 @@ GameObject:
   - component: {fileID: 428299674}
   - component: {fileID: 428299670}
   m_Layer: 0
-  m_Name: TerrainMesh
+  m_Name: Sand
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -78615,6 +78615,26 @@ MonoBehaviour:
   - center: {x: 0, y: 0}
     size: {x: 10, y: 10}
   maxSlopeAngle: 35
+--- !u!114 &435458576
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 435458568}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 02105ddd0d6dd5a47ae94e7d4d241de7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  xButton: {fileID: 220015258}
+  volume: {fileID: 876318563}
+  rotSpeed: {fileID: 2138134094}
+  keybindsButton: {fileID: 485938804}
+  volumeSettings: {fileID: 876318561}
+  rotationSettings: {fileID: 2138134092}
+  text: {fileID: 1947684740}
+  startScreenText: {fileID: 1587398787}
 --- !u!1 &436563893
 GameObject:
   m_ObjectHideFlags: 0
@@ -86988,7 +87008,7 @@ PrefabInstance:
     - target: {fileID: 7917897916242397274, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
-      objectReference: {fileID: 2048291309}
+      objectReference: {fileID: 0}
     - target: {fileID: 7917897916242397274, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_CallState
       value: 2
@@ -164081,7 +164101,7 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 2048291309}
+      - m_Target: {fileID: 435458576}
         m_TargetAssemblyTypeName: SettingsController, Assembly-CSharp
         m_MethodName: updateValues
         m_Mode: 1
@@ -319893,6 +319913,7 @@ MonoBehaviour:
   volume: {fileID: 0}
   rotSpeed: {fileID: 0}
   keybindsButton: {fileID: 0}
+  volumeSettings: {fileID: 0}
   rotationSettings: {fileID: 0}
   text: {fileID: 0}
   startScreenText: {fileID: 0}
@@ -359715,25 +359736,6 @@ MonoBehaviour:
   titleBg: {fileID: 206699339}
   usernameInput: {fileID: 1731999501}
   instructions: {fileID: 0}
---- !u!114 &2048291309
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2048291297}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 02105ddd0d6dd5a47ae94e7d4d241de7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  xButton: {fileID: 220015258}
-  volume: {fileID: 876318563}
-  rotSpeed: {fileID: 2138134094}
-  keybindsButton: {fileID: 485938804}
-  rotationSettings: {fileID: 1812306127}
-  text: {fileID: 1947684740}
-  startScreenText: {fileID: 1587398787}
 --- !u!1 &2048504559
 GameObject:
   m_ObjectHideFlags: 0
@@ -388054,7 +388056,7 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 2048291309}
+      - m_Target: {fileID: 435458576}
         m_TargetAssemblyTypeName: SettingsController, Assembly-CSharp
         m_MethodName: updateValues
         m_Mode: 1
