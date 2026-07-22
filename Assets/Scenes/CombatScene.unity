@@ -169373,7 +169373,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 435458576}
         m_TargetAssemblyTypeName: SettingsController, Assembly-CSharp
-        m_MethodName: updateValues
+        m_MethodName: UpdateVolume
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -401030,7 +401030,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 435458576}
         m_TargetAssemblyTypeName: SettingsController, Assembly-CSharp
-        m_MethodName: updateValues
+        m_MethodName: UpdateRotationSpeed
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
