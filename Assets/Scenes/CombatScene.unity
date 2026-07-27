@@ -42858,7 +42858,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1824131172359750263, guid: ed23f90b39ac3f14da9a17c6042c5d8c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -25.2
+      value: 8.53
       objectReference: {fileID: 0}
     - target: {fileID: 1824131172359750263, guid: ed23f90b39ac3f14da9a17c6042c5d8c, type: 3}
       propertyPath: m_LocalPosition.y
@@ -121686,6 +121686,10 @@ PrefabInstance:
       value: 5
       objectReference: {fileID: 0}
     - target: {fileID: 2315591679756723850, guid: 03c5f820b878a204d94ccb95a9760034, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2315591679756723850, guid: 03c5f820b878a204d94ccb95a9760034, type: 3}
       propertyPath: m_StaticEditorFlags
       value: 2147483647
       objectReference: {fileID: 0}
@@ -121701,6 +121705,10 @@ PrefabInstance:
       propertyPath: m_StaticEditorFlags
       value: 2147483647
       objectReference: {fileID: 0}
+    - target: {fileID: 2315591679931062575, guid: 03c5f820b878a204d94ccb95a9760034, type: 3}
+      propertyPath: canvas
+      value: 
+      objectReference: {fileID: 1161048979}
     - target: {fileID: 2315591679931062575, guid: 03c5f820b878a204d94ccb95a9760034, type: 3}
       propertyPath: m_Enabled
       value: 1
@@ -222393,6 +222401,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d0c2601bdafc4d7897967dd95229819e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  keyPrefab: {fileID: 0}
 --- !u!1 &1167787291
 GameObject:
   m_ObjectHideFlags: 0
