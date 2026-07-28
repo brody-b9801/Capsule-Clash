@@ -29046,7 +29046,7 @@ Transform:
   m_GameObject: {fileID: 167815888}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 3, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -29215,7 +29215,7 @@ ParticleSystem:
     startLifetime:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 5
+      scalar: 3
       minScalar: 5
       maxCurve:
         serializedVersion: 2
@@ -29268,8 +29268,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 3
-      minScalar: 5
+      scalar: 0
+      minScalar: 1
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -29386,7 +29386,7 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 1
+      scalar: 0.1
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -29439,7 +29439,7 @@ ParticleSystem:
     startSizeY:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 1
+      scalar: 0.1
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -29492,7 +29492,7 @@ ParticleSystem:
     startSizeZ:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 1
+      scalar: 0.1
       minScalar: 1
       maxCurve:
         serializedVersion: 2
@@ -29763,15 +29763,15 @@ ParticleSystem:
   ShapeModule:
     serializedVersion: 6
     enabled: 1
-    type: 18
+    type: 10
     angle: 0
     length: 5
     boxThickness: {x: 0, y: 0, z: 0}
-    radiusThickness: 0
+    radiusThickness: 1
     donutRadius: 0.2
-    m_Position: {x: 0, y: 0, z: 0}
-    m_Rotation: {x: 180, y: 180, z: 0}
-    m_Scale: {x: 5, y: 5, z: 5}
+    m_Position: {x: 0, y: 0, z: -4.5}
+    m_Rotation: {x: 0, y: 0, z: 0}
+    m_Scale: {x: 1, y: 1, z: 1}
     placementMode: 0
     m_MeshMaterialIndex: 0
     m_MeshNormalOffset: 0
@@ -29908,7 +29908,7 @@ ParticleSystem:
           m_RotationOrder: 4
     arc:
       value: 360
-      mode: 0
+      mode: 1
       spread: 0
       speed:
         serializedVersion: 2
@@ -29969,7 +29969,7 @@ ParticleSystem:
     rateOverTime:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 20
+      scalar: 30
       minScalar: 10
       maxCurve:
         serializedVersion: 2
@@ -30295,7 +30295,7 @@ ParticleSystem:
         m_RotationOrder: 4
     separateAxes: 0
   RotationModule:
-    enabled: 1
+    enabled: 0
     x:
       serializedVersion: 2
       minMaxState: 0
@@ -30465,7 +30465,7 @@ ParticleSystem:
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
-        key0: {r: 1, g: 1, b: 1, a: 1}
+        key0: {r: 1, g: 1, b: 1, a: 0}
         key1: {r: 1, g: 1, b: 1, a: 0}
         key2: {r: 0, g: 0, b: 0, a: 0}
         key3: {r: 0, g: 0, b: 0, a: 0.5019608}
@@ -30481,7 +30481,7 @@ ParticleSystem:
         ctime5: 0
         ctime6: 0
         ctime7: 0
-        atime0: 21627
+        atime0: 0
         atime1: 65535
         atime2: 51464
         atime3: 65535
@@ -30489,7 +30489,7 @@ ParticleSystem:
         atime5: 0
         atime6: 0
         atime7: 0
-        m_Mode: 2
+        m_Mode: 1
         m_ColorSpace: 0
         m_NumColorKeys: 2
         m_NumAlphaKeys: 2
@@ -30648,7 +30648,7 @@ ParticleSystem:
     flipU: 0
     flipV: 0
   VelocityModule:
-    enabled: 0
+    enabled: 1
     x:
       serializedVersion: 2
       minMaxState: 0
@@ -30758,7 +30758,7 @@ ParticleSystem:
     z:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 0
+      scalar: 3
       minScalar: 0
       maxCurve:
         serializedVersion: 2
@@ -222355,10 +222355,10 @@ MonoBehaviour:
   fogEndDesert: 300
   fogColorDesert: {r: 1, g: 0.7137255, b: 0.45882353, a: 1}
   skyFogIntensityDesert: 1
-  skyFogHeightDesert: 0.9
+  skyFogHeightDesert: 0.8
   skyFogSmoothnessDesert: 0.01
   skyFogFillDesert: 0
-  skyFogPositionDesert: 0
+  skyFogPositionDesert: 0.1
   fogEnabledSpace: 1
   affectSkyboxSpace: 0
   fogDensitySpace: 0.5
@@ -225299,7 +225299,7 @@ PrefabInstance:
     - target: {fileID: 7917897916242397274, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
       propertyPath: m_TargetGraphic
       value: 
-      objectReference: {fileID: 1458125403}
+      objectReference: {fileID: 1646357658}
     - target: {fileID: 7917897916242397274, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
       propertyPath: m_Colors.m_NormalColor.b
       value: 1
@@ -281907,7 +281907,7 @@ PrefabInstance:
     - target: {fileID: 7917897916242397274, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
       propertyPath: m_TargetGraphic
       value: 
-      objectReference: {fileID: 1458125403}
+      objectReference: {fileID: 1802379784}
     - target: {fileID: 7917897916242397274, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
       propertyPath: m_Colors.m_NormalColor.b
       value: 1
@@ -305313,6 +305313,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3520117262332052255, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
   m_PrefabInstance: {fileID: 1183049293}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1646357658 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5158016207274302143, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
+  m_PrefabInstance: {fileID: 1183049293}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!4 &1646422351 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4007406815189710697, guid: 9e90a1b650c72f643a66652c32a45707, type: 3}
@@ -330894,6 +330905,17 @@ MonoBehaviour:
   rotationSettings: {fileID: 0}
   text: {fileID: 0}
   startScreenText: {fileID: 0}
+--- !u!114 &1802379784 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5158016207274302143, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
+  m_PrefabInstance: {fileID: 1499909112}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1802379778}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1802471828
 GameObject:
   m_ObjectHideFlags: 0
@@ -372176,7 +372198,7 @@ MonoBehaviour:
   SettingsScreen: {fileID: 314311619}
   titleBg: {fileID: 206699339}
   usernameInput: {fileID: 1731999501}
-  instructions: {fileID: 0}
+  instructions: {fileID: 843233339}
 --- !u!1 &2048504559
 GameObject:
   m_ObjectHideFlags: 0
@@ -402657,6 +402679,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 903403109886107682, guid: f41da99d3acdfaa4fa9088d60a802078, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1067821064459223131, guid: f41da99d3acdfaa4fa9088d60a802078, type: 3}
       propertyPath: m_Enabled
       value: 0
