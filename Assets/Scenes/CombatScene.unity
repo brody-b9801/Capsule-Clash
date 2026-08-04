@@ -26420,7 +26420,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8763101913705298800, guid: 5a577542a281e0a448dc3b383023e1f2, type: 3}
       propertyPath: m_PlaneDistance
-      value: 0.1
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8763101913705298800, guid: 5a577542a281e0a448dc3b383023e1f2, type: 3}
       propertyPath: m_AdditionalShaderChannelsFlag
@@ -126163,7 +126163,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7727301270932246739, guid: 03c5f820b878a204d94ccb95a9760034, type: 3}
       propertyPath: m_PlaneDistance
-      value: 0.1
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7727301270932246743, guid: 03c5f820b878a204d94ccb95a9760034, type: 3}
       propertyPath: m_Layer
@@ -317678,9 +317678,9 @@ Canvas:
   m_GameObject: {fileID: 1729782251}
   m_Enabled: 1
   serializedVersion: 3
-  m_RenderMode: 0
-  m_Camera: {fileID: 0}
-  m_PlaneDistance: 100
+  m_RenderMode: 1
+  m_Camera: {fileID: 13089540}
+  m_PlaneDistance: 1
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
   m_OverrideSorting: 0
@@ -331652,7 +331652,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4224005066619617697, guid: 3914713c08630f4489a2d0687a44e381, type: 3}
       propertyPath: m_PlaneDistance
-      value: 0.1
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4224005066619617697, guid: 3914713c08630f4489a2d0687a44e381, type: 3}
       propertyPath: m_VertexColorAlwaysGammaSpace
