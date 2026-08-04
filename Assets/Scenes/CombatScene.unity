@@ -402901,7 +402901,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7157617636596894083, guid: f41da99d3acdfaa4fa9088d60a802078, type: 3}
       propertyPath: scanlineFrequency
-      value: 400
+      value: 200
       objectReference: {fileID: 0}
     - target: {fileID: 7157617636596894083, guid: f41da99d3acdfaa4fa9088d60a802078, type: 3}
       propertyPath: subpixelBrightness
