@@ -126163,7 +126163,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7727301270932246739, guid: 03c5f820b878a204d94ccb95a9760034, type: 3}
       propertyPath: m_PlaneDistance
-      value: 1
+      value: 0.1
       objectReference: {fileID: 0}
     - target: {fileID: 7727301270932246743, guid: 03c5f820b878a204d94ccb95a9760034, type: 3}
       propertyPath: m_Layer
