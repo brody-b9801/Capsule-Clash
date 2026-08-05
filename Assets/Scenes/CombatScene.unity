@@ -402681,7 +402681,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 903403109886107682, guid: f41da99d3acdfaa4fa9088d60a802078, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1067821064459223131, guid: f41da99d3acdfaa4fa9088d60a802078, type: 3}
       propertyPath: m_Enabled
