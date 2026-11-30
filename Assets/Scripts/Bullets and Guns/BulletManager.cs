@@ -27,9 +27,11 @@ public class BulletManager : NetworkBehaviour
 
     private List<BulletData> activeBullets = new List<BulletData>();
 
-    private const float ShotgunRange = 20f;
-    private const float MaxBulletRange = 300f;
-    private const float MaxBulletLifetime = 3f;
+    public const float ShotgunRange = 20f;
+    public const float MaxBulletRange = 300f;
+    public const float MaxBulletLifetime = 3f;
+
+    public static int BulletLayerMask => LayerMask.GetMask("DamageCollide", "Default", "BuildNoColPlayer");
 
     public void AddBulletData(NetworkObject bulletGO, Rigidbody bulletRb, Vector3 origin, Shooting.currGun gun, NetworkObject shooterObj)
     {
@@ -50,7 +52,7 @@ public class BulletManager : NetworkBehaviour
     {
         base.OnStartServer();
         onServer = true;
-        layerMask = LayerMask.GetMask("DamageCollide", "Default", "BuildNoColPlayer");
+        layerMask = BulletLayerMask;
     }
 
     private void Update()
