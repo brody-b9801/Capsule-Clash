@@ -61,10 +61,10 @@ public class SaveSystem : MonoBehaviour
 
     public static void ApplyPendingUpgradeData(upgradeManager manager)
     {
-        manager.killPoints = pendingKillPoints;
-        manager.upgradePoints = pendingUpgradePoints;
+        manager.setKillPoints(pendingKillPoints);
+        manager.setUpgradePoints(pendingUpgradePoints);
         if (pendingUpgradesPurchased != null)
-            manager.upgradesPurchased = pendingUpgradesPurchased;
+            manager.setUpgradesPurchased(pendingUpgradesPurchased);
     }
 
     static bool pendingMazeKeyAcquired;
@@ -78,9 +78,9 @@ public class SaveSystem : MonoBehaviour
         upgradeManager manager = upgradeManager.Local;
         if (manager != null)
         {
-            pendingKillPoints = manager.killPoints;
-            pendingUpgradePoints = manager.upgradePoints;
-            pendingUpgradesPurchased = manager.upgradesPurchased;
+            pendingKillPoints = manager.getKillPoints();
+            pendingUpgradePoints = manager.getUpgradePoints();
+            pendingUpgradesPurchased = manager.getUpgradesPurchased();
         }
 
         ServerController server = ServerController.Local;
@@ -174,9 +174,9 @@ public class SaveSystem : MonoBehaviour
     {
         if (testingLocal) return;
         upgradeManager manager = upgradeManager.Local;
-        int savedKillPoints = manager != null ? manager.killPoints : pendingKillPoints;
-        int savedUpgradePoints = manager != null ? manager.upgradePoints : pendingUpgradePoints;
-        int[] savedUpgradesPurchased = manager != null ? manager.upgradesPurchased : pendingUpgradesPurchased;
+        int savedKillPoints = manager != null ? manager.getKillPoints() : pendingKillPoints;
+        int savedUpgradePoints = manager != null ? manager.getUpgradePoints() : pendingUpgradePoints;
+        int[] savedUpgradesPurchased = manager != null ? manager.getUpgradesPurchased() : pendingUpgradesPurchased;
 
         ServerController server = ServerController.Local;
         bool savedMazeKey = server != null ? server.mazeKeyAcquired : pendingMazeKeyAcquired;
