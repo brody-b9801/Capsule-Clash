@@ -415,6 +415,9 @@ public class Shooting : NetworkBehaviour
             gunType: currentGun,
             shooterVelocity: shooterVelocity);
 
+        SpawnLocalBullets(bS, direction, force, origin, spreads,
+            mainCameraTransform.position, mainCameraTransform.forward, shooterVelocity);
+
         lockCursor = true;
 
         if (IsOwner) {
@@ -467,6 +470,55 @@ public class Shooting : NetworkBehaviour
             casingAnimNonCam.OnReturnToPool = () => _casingPool.Return(nonCameraCasing, _casingPoolRoot);
     }
 
+    private void ResolveShot(
+        Vector3 spawnPosition, Vector3 direction, float force,
+        Vector3 camPosition, Vector3 camForward, NetworkObject shooterObj,
+        ref Vector3 origin, out Vector3 bulletPosition, out Vector3 targetPoint)
+    {
+        bulletPosition = spawnPosition;
+
+        if (BulletManager.RaycastSkippingShooter(camPosition, camForward, 1.5f, ~ignoreLayers, shooterObj, out _))
+        {
+            targetPoint    = camPosition + direction * force;
+            origin         = camPosition;
+            bulletPosition = origin;
+        }
+        else if (BulletManager.RaycastSkippingShooter(origin, direction, force, ~ignoreLayers, shooterObj, out RaycastHit hit))
+        {
+            targetPoint = hit.point;
+        }
+        else
+        {
+            targetPoint = origin + direction * force;
+        }
+    }
+
+    private void SpawnLocalBullets(
+        Vector3 spawnPosition, Vector3 direction, float force, Vector3 origin,
+        Vector3[] spreads, Vector3 camPosition, Vector3 camForward, Vector3 shooterVelocity)
+    {
+        ResolveShot(spawnPosition, direction, force, camPosition, camForward, NetworkObject,
+            ref origin, out Vector3 bulletPosition, out Vector3 targetPoint);
+
+        float distanceFromCamera = Vector3.Distance(origin, targetPoint);
+        float speed              = currentGun == currGun.Sniper ? snipeSpeed : bulletSpeed;
+        float maxRange           = currentGun == currGun.Shotgun ? BulletManager.ShotgunRange : BulletManager.MaxBulletRange;
+        int   bulletCount        = Mathf.Min(spreads.Length, currentGun == currGun.Shotgun ? ShotgunPellets : 1);
+
+        for (int i = 0; i < bulletCount; i++)
+        {
+            Vector3 fireDirection = (targetPoint + spreads[i] * distanceFromCamera - origin).normalized;
+
+            GameObject bulletGO = Instantiate(bulletPrefab, bulletPosition, Quaternion.LookRotation(fireDirection));
+            Rigidbody  bulletRb = bulletGO.GetComponent<Rigidbody>();
+            if (bulletRb != null) bulletRb.linearVelocity = fireDirection * speed + shooterVelocity;
+
+            CollisionControl bulletControl = bulletGO.GetComponentInChildren<CollisionControl>();
+            if (bulletControl != null) bulletControl.InitLocal(NetworkObject, origin, maxRange);
+            else Destroy(bulletGO, BulletManager.MaxBulletLifetime);
+        }
+    }
+
     [ServerRpc(RequireOwnership = false)]
     private void ServerBulletLogic(
         Vector3 spawnPosition, Vector3 direction, float force, Vector3 origin,
@@ -487,23 +539,8 @@ public class Shooting : NetworkBehaviour
             shooterShooting = shooterObj.GetComponent<Shooting>();
         }
 
-        Vector3 targetPoint;
-        Vector3 bulletPosition = spawnPosition;
-
-        if (BulletManager.RaycastSkippingShooter(camPosition, camForward, 1.5f, ~ignoreLayers, shooterObj, out _))
-        {
-            targetPoint    = camPosition + direction * force;
-            origin         = camPosition;
-            bulletPosition = origin;
-        }
-        else if (BulletManager.RaycastSkippingShooter(origin, direction, force, ~ignoreLayers, shooterObj, out RaycastHit hit))
-        {
-            targetPoint = hit.point;
-        }
-        else
-        {
-            targetPoint = origin + direction * force;
-        }
+        ResolveShot(spawnPosition, direction, force, camPosition, camForward, shooterObj,
+            ref origin, out Vector3 bulletPosition, out Vector3 targetPoint);
 
         float distanceFromCamera = Vector3.Distance(origin, targetPoint);
         float speed              = gunType == currGun.Sniper ? snipeSpeed : bulletSpeed;
@@ -524,6 +561,9 @@ public class Shooting : NetworkBehaviour
             NetworkObject bulletNob = bulletGO.GetComponent<NetworkObject>();
 
             if (bulletRb != null) bulletRb.linearVelocity = velocity;
+
+            CollisionControl bulletControl = bulletGO.GetComponentInChildren<CollisionControl>();
+            if (bulletControl != null) bulletControl.serverSpawned.Value = true;
 
             ServerManager.Spawn(bulletNob, shooterObj != null ? shooterObj.Owner : conn);
 
