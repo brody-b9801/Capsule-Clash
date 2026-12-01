@@ -315,10 +315,10 @@ public class ServerController : MonoBehaviour {
         Local = this;
         playerCamera = camera;
         cam = camera.transform;
-        hudText = SceneReferenceContainer.Local.maskText;
+        hudText = GameObject.Find("MaskText").GetComponent<TextMeshProUGUI>();
         hudText.verticalAlignment = VerticalAlignmentOptions.Middle;
         serverText = hudText;
-        portal4 = SceneReferenceContainer.Local.serverPortal;
+        portal4 = GameObject.Find("portal4");
         ui = GameObject.FindObjectsByType<BuildUI>(FindObjectsSortMode.None)[0];
         gun = GameObject.FindObjectsByType<GunThingAnim>(FindObjectsSortMode.None)[0];
         feedPrompt = Fill(Script.FeedPrompt);
