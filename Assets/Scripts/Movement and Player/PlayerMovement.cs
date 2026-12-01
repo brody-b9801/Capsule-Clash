@@ -268,11 +268,11 @@ public class PlayerMovement : TickNetworkBehaviour {
         MoveInput input = new MoveInput(_horizontal, _vertical, _jump,
             Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift), isAiming,
             Input.GetKey(KeyCode.Q), _respawn, currentCameraRotationY, currentCameraRotationX);
-        input.SpeedMultiplier = upgradeManager.Local.speedMultiplier;
-        input.JumpMultiplier = upgradeManager.Local.jumpMultiplier;
-        input.DashForceMultiplier = upgradeManager.Local.dashForceMultiplier;
-        input.DashRegenMultiplier = upgradeManager.Local.dashRegenMultiplier;
-        input.StaminaRegenMultiplier = upgradeManager.Local.staminaRegenMultiplier;
+        input.SpeedMultiplier = upgradeManager.Local.speedMultiplier.Value;
+        input.JumpMultiplier = upgradeManager.Local.jumpMultiplier.Value;
+        input.DashForceMultiplier = upgradeManager.Local.dashForceMultiplier.Value;
+        input.DashRegenMultiplier = upgradeManager.Local.dashRegenMultiplier.Value;
+        input.StaminaRegenMultiplier = upgradeManager.Local.staminaRegenMultiplier.Value;
         input.CanSprint = StaminaController.Local.canSprint;
         _jump = false;
         _respawn = false;
@@ -1662,7 +1662,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (Local.killCount == 0 && Local.serverController != null)
             Local.StartCoroutine(Local.serverController.StartFirstKillScene());
 
-        upgradeManager.Local.killPoints++;
+        upgradeManager.Local.AddKillPoints(1);
         Local.killCount++;
         HealthController.healAnim = true;
         SaveSystem.SavePlayerData();
@@ -1925,7 +1925,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
     IEnumerator stationaryHealing() {
         elapsedHealTime = 0f;
-        while (elapsedHealTime < DamageControl.HealChannelTime / upgradeManager.Local.regenSpeedMultiplier) {
+        while (elapsedHealTime < DamageControl.HealChannelTime / upgradeManager.Local.regenSpeedMultiplier.Value) {
             healParticles.healing = true;
             if (!(Input.GetKey(KeyCode.Q) && !CameraZoom.moving && !Shaker.shooting
                   && DamageControl.Local != null && DamageControl.Local.health.Value < 180.0f && isGrounded && !Shooting.Local.reloading)) {
