@@ -87,17 +87,8 @@ MonoBehaviour:
   _componentIndexCache: 255
   _addedNetworkObject: {fileID: 0}
   _networkObjectCache: {fileID: 0}
-  normal: {fileID: 2100000, guid: b67ecb75ff79943459ef6057421c626e, type: 2}
-  damaged: {fileID: 2100000, guid: 53b9e9f3c9c81324fb5884a244a84926, type: 2}
-  previousPosition: {x: 0, y: 0, z: 0}
-  bulletEndPos: {x: 0, y: 0, z: 0}
-  trailMaterial: {fileID: 2100000, guid: ad23528f247ce424ab9fe0447205b9bc, type: 2}
-  impact: {fileID: 0}
-  impactOffset: 0.01
   bulletOne: {fileID: 0}
   Visual: {fileID: 0}
-  shooter: {fileID: 0}
-  shottieBool: 0
   showDistance: 0.5
 --- !u!64 &768937545655060155
 MeshCollider:
