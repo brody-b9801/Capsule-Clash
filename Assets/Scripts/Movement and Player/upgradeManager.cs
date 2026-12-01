@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEngine;
 using TMPro;
 using Unity.VisualScripting;
+using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using System;
@@ -49,6 +50,7 @@ public class upgradeManager : NetworkBehaviour
 
     public readonly SyncList<int> upgradesPurchased = new();
     private RectTransform[] upgradeRects = new RectTransform[9];
+    private bool saveReady;
 
     public int getKillPoints() => killPoints.Value;
 
@@ -72,7 +74,14 @@ public class upgradeManager : NetworkBehaviour
     }
 
     [ServerRpc]
-    private void setUP(int up) => upgradePoints.Value = up;
+    private void setUP(int up)
+    {
+        upgradePoints.Value = up;
+        MarkSaveReady(Owner);
+    }
+
+    [TargetRpc]
+    private void MarkSaveReady(NetworkConnection conn) => saveReady = true;
 
     public void setUpgradesPurchased(int[] up)
     {
@@ -101,7 +110,6 @@ public class upgradeManager : NetworkBehaviour
     void Awake()
     {
         Local = this;
-        SaveSystem.ApplyPendingUpgradeData(this);
         killPointText = SceneReferenceContainer.Local.killPointText;
         upgradeText = SceneReferenceContainer.Local.upgradeText;
         upgradeWindow = SceneReferenceContainer.Local.upgradeWindow;
@@ -114,6 +122,34 @@ public class upgradeManager : NetworkBehaviour
     void OnDestroy()
     {
         if (Local == this) Local = null;
+    }
+
+    public override void OnStartClient()
+    {
+        base.OnStartClient();
+        killPoints.OnChange += OnPointsChanged;
+        upgradePoints.OnChange += OnPointsChanged;
+        upgradesPurchased.OnChange += OnUpgradesPurchasedChanged;
+        if (IsOwner)
+            SaveSystem.ApplyPendingUpgradeData(this);
+    }
+
+    public override void OnStopClient()
+    {
+        base.OnStopClient();
+        killPoints.OnChange -= OnPointsChanged;
+        upgradePoints.OnChange -= OnPointsChanged;
+        upgradesPurchased.OnChange -= OnUpgradesPurchasedChanged;
+    }
+
+    private void OnPointsChanged(int prev, int next, bool asServer) => SaveIfReady(asServer);
+
+    private void OnUpgradesPurchasedChanged(SyncListOperation op, int index, int oldItem, int newItem, bool asServer) => SaveIfReady(asServer);
+
+    private void SaveIfReady(bool asServer)
+    {
+        if (asServer || !IsOwner || !saveReady) return;
+        SaveSystem.SavePlayerData();
     }
 
     public override void OnStartServer()
