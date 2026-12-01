@@ -3,15 +3,21 @@ using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 using Unity.VisualScripting;
+using FishNet.Object;
+using FishNet.Object.Synchronizing;
 
-public class upgradeManager : MonoBehaviour
+public class upgradeManager : NetworkBehaviour
 {
-    [SerializeField] private TextMeshProUGUI killPointText;
-    [SerializeField] private TextMeshProUGUI upgradeText;
-    [SerializeField] private GameObject upgradeWindow;
-    [SerializeField] private Transform upgradeBarContainer;
-    [SerializeField] private float upgradeFactor = 0.125f;
-    [SerializeField] private float upgradeCost = 3;
+    private TextMeshProUGUI killPointText;
+    private TextMeshProUGUI upgradeText;
+    private GameObject upgradeWindow;
+    private Transform upgradeBarContainer;
+    private TextMeshProUGUI keyCountText;
+    private TextMeshProUGUI capsuleCountText;
+    private GameObject inventoryWindow;
+
+    private readonly float upgradeFactor = 0.125f;
+    private readonly float upgradeCost = 3;
 
     public static upgradeManager Local { get; private set; }
 
@@ -19,47 +25,102 @@ public class upgradeManager : MonoBehaviour
 
     public bool UpgradeWindowOpen => upgradeWindow != null && upgradeWindow.activeSelf;
 
-    public int killPoints = 100;
-    public int upgradePoints = 0;
+    public SyncVar<int> killPoints;
+    public SyncVar<int> upgradePoints;
 
-    public float speedMultiplier = 1; // Done
-    public float jumpMultiplier = 1; // Done
-    public float dashForceMultiplier = 1; // Done
-    public float dashRegenMultiplier = 1; // Done
-    public float regenSpeedMultiplier = 1; // Done
-    public float staminaRegenMultiplier = 1; // Done
-    public float fireRateMultiplier = 1; // Done
-    public float damageMultiplier = 1; // Done
-    public float reloadSpeedMultiplier = 1; // Done
+    public SyncVar<float> speedMultiplier; // Done
+    public SyncVar<float> jumpMultiplier; // Done
+    public SyncVar<float> dashForceMultiplier; // Done
+    public SyncVar<float> dashRegenMultiplier; // Done
+    public SyncVar<float> regenSpeedMultiplier; // Done
+    public SyncVar<float> staminaRegenMultiplier; // Done
+    public SyncVar<float> fireRateMultiplier; // Done
+    public SyncVar<float> damageMultiplier; // Done
+    public SyncVar<float> reloadSpeedMultiplier; // Done
 
     private bool openingWindow = false;
     private bool openingWindowInv = false;
-    [SerializeField] private GameObject inventoryWindow;
     private RectTransform upgradeWindowRect;
     private RectTransform inventoryWindowRect;
     private Coroutine upgradeToggleCoroutine;
     private Coroutine inventoryToggleCoroutine;
-    [SerializeField] private TextMeshProUGUI keyCountText;
-    [SerializeField] private TextMeshProUGUI capsuleCountText;
 
-    public int[] upgradesPurchased = new int[9];
+    public SyncVar<int[]> upgradesPurchased;
     private RectTransform[] upgradeRects = new RectTransform[9];
+
+    public int getKillPoints()
+    {
+        return RequestKP();    
+    }
+
+    [ServerRpc]
+    private int RequestKP() => killPoints.Value;
+
+    public int getUpgradePoints()
+    {
+        return RequestUP();    
+    }
+
+    [ServerRpc]
+    private int RequestUP() => upgradePoints.Value;
+
+    public int[] getUpgradesPurchased()
+    {
+        return RequestUpPu();    
+    }
+
+    [ServerRpc]
+    private int[] RequestUpPu() => upgradesPurchased.Value;
 
     public float getDamageMulti()
     {
-        return damageMultiplier;
+        return RequestDM();
     }
+
+    [ServerRpc]
+    private float RequestDM() => damageMultiplier.Value;
+
+    public void setKillPoints(int kp)
+    {
+       setKP(kp); 
+    }
+
+    [ServerRpc]
+    private void setKP(int kp) => killPoints.Value = kp;
+
+    public void setUpgradePoints(int up)
+    {
+       setUP(up); 
+    }
+
+    [ServerRpc]
+    private void setUP(int up) => upgradePoints.Value = up;
+
+    public void setUpgradesPurchased(int[] up)
+    {
+       setUpPu(up); 
+    }
+
+    [ServerRpc]
+    private void setUpPu(int[] up) => upgradesPurchased.Value = up;
 
     private void SyncDamageMultiplier()
     {
         if (DamageControl.Local != null)
-            DamageControl.Local.SetDamageMultiplier(damageMultiplier);
+            DamageControl.Local.SetDamageMultiplier(getDamageMulti());
     }
 
     void Awake()
     {
         Local = this;
         SaveSystem.ApplyPendingUpgradeData(this);
+        killPointText = SceneReferenceContainer.Local.killPointText;
+        upgradeText = SceneReferenceContainer.Local.upgradeText;
+        upgradeWindow = SceneReferenceContainer.Local.upgradeWindow;
+        upgradeBarContainer = SceneReferenceContainer.Local.upgradeBarContainer;
+        keyCountText = SceneReferenceContainer.Local.keyCountText;
+        capsuleCountText = SceneReferenceContainer.Local.capsuleCountText;
+        inventoryWindow = SceneReferenceContainer.Local.inventoryWindow;
     }
 
     void OnDestroy()
