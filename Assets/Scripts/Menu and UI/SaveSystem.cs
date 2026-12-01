@@ -75,7 +75,7 @@ public class SaveSystem : MonoBehaviour
 
     public static void CaptureSessionData()
     {
-        upgradeManager manager = upgradeManager.Local;
+        upgradeManager manager = PlayerMovement.Local != null ? PlayerMovement.Local.Upgrades : null;
         if (manager != null)
         {
             pendingKillPoints = manager.getKillPoints();
@@ -163,8 +163,8 @@ public class SaveSystem : MonoBehaviour
         pendingLifetimeKills = playerData.lifetimeKills;
         pendingIntroDone = playerData.introDone;
 
-        if (upgradeManager.Local != null)
-            ApplyPendingUpgradeData(upgradeManager.Local);
+        if ((PlayerMovement.Local != null && PlayerMovement.Local.Upgrades != null))
+            ApplyPendingUpgradeData(PlayerMovement.Local.Upgrades);
         if (ServerController.Local != null)
             ApplyPendingServerData(ServerController.Local);
         if (PlayerMovement.Local != null)
@@ -173,7 +173,7 @@ public class SaveSystem : MonoBehaviour
     public static void SavePlayerData()
     {
         if (testingLocal) return;
-        upgradeManager manager = upgradeManager.Local;
+        upgradeManager manager = PlayerMovement.Local != null ? PlayerMovement.Local.Upgrades : null;
         int savedKillPoints = manager != null ? manager.getKillPoints() : pendingKillPoints;
         int savedUpgradePoints = manager != null ? manager.getUpgradePoints() : pendingUpgradePoints;
         int[] savedUpgradesPurchased = manager != null ? manager.getUpgradesPurchased() : pendingUpgradesPurchased;

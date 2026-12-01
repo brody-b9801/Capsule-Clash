@@ -19,12 +19,10 @@ public class upgradeManager : NetworkBehaviour
     private TextMeshProUGUI capsuleCountText;
     private GameObject inventoryWindow;
 
-    private readonly float upgradeFactor = 0.125f;
+    private const float upgradeFactor = 0.125f;
     private readonly float upgradeCost = 3;
 
-    public static upgradeManager Local { get; private set; }
-
-    public static float MaxMultiplier => Local != null ? 1f + 4 * Local.upgradeFactor : 2f;
+    public static float MaxMultiplier => 1f + 4 * upgradeFactor;
 
     public bool UpgradeWindowOpen => upgradeWindow != null && upgradeWindow.activeSelf;
 
@@ -109,7 +107,6 @@ public class upgradeManager : NetworkBehaviour
 
     void Awake()
     {
-        Local = this;
         killPointText = SceneReferenceContainer.Local.killPointText;
         upgradeText = SceneReferenceContainer.Local.upgradeText;
         upgradeWindow = SceneReferenceContainer.Local.upgradeWindow;
@@ -119,17 +116,13 @@ public class upgradeManager : NetworkBehaviour
         inventoryWindow = SceneReferenceContainer.Local.inventoryWindow;
     }
 
-    void OnDestroy()
-    {
-        if (Local == this) Local = null;
-    }
-
     public override void OnStartClient()
     {
         base.OnStartClient();
         killPoints.OnChange += OnPointsChanged;
         upgradePoints.OnChange += OnPointsChanged;
         upgradesPurchased.OnChange += OnUpgradesPurchasedChanged;
+        damageMultiplier.OnChange += OnDamageMultiplierChanged;
         if (IsOwner)
             SaveSystem.ApplyPendingUpgradeData(this);
     }
@@ -140,6 +133,13 @@ public class upgradeManager : NetworkBehaviour
         killPoints.OnChange -= OnPointsChanged;
         upgradePoints.OnChange -= OnPointsChanged;
         upgradesPurchased.OnChange -= OnUpgradesPurchasedChanged;
+        damageMultiplier.OnChange -= OnDamageMultiplierChanged;
+    }
+
+    private void OnDamageMultiplierChanged(float prev, float next, bool asServer)
+    {
+        if (asServer || !IsOwner) return;
+        SyncDamageMultiplier();
     }
 
     private void OnPointsChanged(int prev, int next, bool asServer) => SaveIfReady(asServer);
@@ -161,6 +161,7 @@ public class upgradeManager : NetworkBehaviour
 
     void Start()
     {
+        if (!IsOwner) return;
         SyncDamageMultiplier();
 
         upgradeWindowRect = upgradeWindow.GetComponent<RectTransform>();
@@ -177,6 +178,8 @@ public class upgradeManager : NetworkBehaviour
 
     void Update()
     {
+        if (!IsOwner) return;
+
         if (Input.GetKeyDown(KeyCode.T))
         {
             openingWindow = !openingWindow;
@@ -197,7 +200,7 @@ public class upgradeManager : NetworkBehaviour
         }
 
         if (upgradeWindow.activeSelf) {
-            killPointText.text = upgradePoints.ToString() + "x";  
+            killPointText.text = upgradePoints.Value.ToString() + "x";  
             
             // if (upgradesPurchased[0] < 4 && Input.GetKeyDown(KeyCode.Alpha1)) {
             //     if (SufficientPoints()) {
@@ -310,7 +313,7 @@ public class upgradeManager : NetworkBehaviour
         if (inventoryWindow.activeSelf) {
             if (ServerController.Local != null)
                 keyCountText.text = ServerController.Local.keyCount.ToString();
-            capsuleCountText.text = killPoints.ToString();
+            capsuleCountText.text = killPoints.Value.ToString();
         }
     }
 
@@ -322,48 +325,38 @@ public class upgradeManager : NetworkBehaviour
                 speedMultiplier.Value += upgradeFactor * .75f;
                 upgradePoints.Value -= (int)upgradeCost;
                 upgradesPurchased[0]++;
-                SaveSystem.SavePlayerData();
             } else if (upgradesPurchased[1] < 4 && input == KeyCode.Alpha2) {
                 jumpMultiplier.Value += upgradeFactor;
                 upgradePoints.Value -= (int)upgradeCost;
                 upgradesPurchased[1]++;
-                SaveSystem.SavePlayerData();
             } else if (upgradesPurchased[2] < 4 && input == KeyCode.Alpha3) {
                 dashForceMultiplier.Value += upgradeFactor;
                 upgradePoints.Value -= (int)upgradeCost;
                 upgradesPurchased[2]++;
-                SaveSystem.SavePlayerData();
             } else if (upgradesPurchased[3] < 4 && input == KeyCode.Alpha4) {
                 dashRegenMultiplier.Value += upgradeFactor * 2;
                 upgradePoints.Value -= (int)upgradeCost;
                 upgradesPurchased[3]++;
-                SaveSystem.SavePlayerData();
             } else if (upgradesPurchased[4] < 4 && input == KeyCode.Alpha5) {
                 regenSpeedMultiplier.Value += upgradeFactor;
                 upgradePoints.Value -= (int)upgradeCost;
                 upgradesPurchased[4]++;
-                SaveSystem.SavePlayerData();
             } else if (upgradesPurchased[5] < 4 && input == KeyCode.Alpha6) {
                 staminaRegenMultiplier.Value += upgradeFactor;
                 upgradePoints.Value -= (int)upgradeCost;
                 upgradesPurchased[5]++;
-                SaveSystem.SavePlayerData();
             } else if (upgradesPurchased[6] < 4 && input == KeyCode.Alpha7) {
                 fireRateMultiplier.Value += upgradeFactor;
                 upgradePoints.Value -= (int)upgradeCost;
                 upgradesPurchased[6]++;
-                SaveSystem.SavePlayerData();
             } else if (upgradesPurchased[7] < 4 && input == KeyCode.Alpha8) {
                 damageMultiplier.Value += upgradeFactor;
                 upgradePoints.Value -= (int)upgradeCost;
                 upgradesPurchased[7]++;
-                SyncDamageMultiplier();
-                SaveSystem.SavePlayerData();
             } else if (upgradesPurchased[8] < 4 && input == KeyCode.Alpha9) {
                 reloadSpeedMultiplier.Value += upgradeFactor;
                 upgradePoints.Value -= (int)upgradeCost;
                 upgradesPurchased[8]++;
-                SaveSystem.SavePlayerData();
             }
         }
     }

@@ -379,7 +379,7 @@ public class ServerController : MonoBehaviour {
     }
 
     private string Fill(string text) {
-        upgradeManager upgrades = upgradeManager.Local;
+        upgradeManager upgrades = PlayerMovement.Local != null ? PlayerMovement.Local.Upgrades : null;
         return text
             .Replace("{COST}", EssenceCost.ToString())
             .Replace("{REWARD}", TokenReward.ToString())
@@ -593,7 +593,7 @@ public class ServerController : MonoBehaviour {
         while (keysDelivered < keyCount) {
             yield return PlayLines(Script.KeyReceived);
             keysDelivered++;
-            upgradeManager.Local.AddUpgradePoints(TokenReward);
+            PlayerMovement.Local.Upgrades.AddUpgradePoints(TokenReward);
             SaveSystem.SavePlayerData();
             yield return PlayLines(Script.KeyDeliveries[Mathf.Min(keysDelivered, Script.KeyDeliveries.Length) - 1]);
         }
@@ -658,8 +658,8 @@ public class ServerController : MonoBehaviour {
     }
 
     private void Feed(ref bool keyAcquired, IEnumerator cutscene) {
-        if (upgradeManager.Local.killPoints.Value >= EssenceCost) {
-            upgradeManager.Local.AddKillPoints(-EssenceCost);
+        if (PlayerMovement.Local.Upgrades.killPoints.Value >= EssenceCost) {
+            PlayerMovement.Local.Upgrades.AddKillPoints(-EssenceCost);
             keyAcquired = true;
             RunScene(cutscene);
             SaveSystem.SavePlayerData();
