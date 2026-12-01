@@ -7025,6 +7025,9 @@ MonoBehaviour:
   upgradeText: {fileID: 1607505799}
   upgradeWindow: {fileID: 1453522393}
   upgradeBarContainer: {fileID: 114595723}
+  keyCountText: {fileID: 1110255353}
+  capsuleCountText: {fileID: 836583522}
+  inventoryWindow: {fileID: 593582952}
   upgradeFactor: 0.25
   upgradeCost: 1
   killPoints: 100
@@ -7038,9 +7041,6 @@ MonoBehaviour:
   fireRateMultiplier: 1
   damageMultiplier: 1
   reloadSpeedMultiplier: 1
-  inventoryWindow: {fileID: 593582952}
-  keyCountText: {fileID: 1110255353}
-  capsuleCountText: {fileID: 836583522}
   upgradesPurchased: 000000000000000000000000000000000000000000000000000000000000000000000000
 --- !u!114 &182781394
 MonoBehaviour:
@@ -7808,6 +7808,13 @@ MonoBehaviour:
   portal4A: {fileID: 1984127925}
   portal4B: {fileID: 1817005740}
   serverPortal: {fileID: 1817005740}
+  killPointText: {fileID: 124456807}
+  upgradeText: {fileID: 1607505799}
+  upgradeWindow: {fileID: 1453522393}
+  upgradeBarContainer: {fileID: 114595723}
+  keyCountText: {fileID: 1110255353}
+  capsuleCountText: {fileID: 836583522}
+  inventoryWindow: {fileID: 593582952}
 --- !u!1001 &263380178
 PrefabInstance:
   m_ObjectHideFlags: 0
