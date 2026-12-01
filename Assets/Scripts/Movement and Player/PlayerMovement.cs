@@ -244,6 +244,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     private Color dashTextColor = Color.white;
 
     public static PlayerMovement Local {get; private set;}
+    public upgradeManager Upgrades { get; private set; }
     private Shooting localShooting;
     private ObjectSpawner localSpawner;
     NetworkManager networkManager;
@@ -268,11 +269,11 @@ public class PlayerMovement : TickNetworkBehaviour {
         MoveInput input = new MoveInput(_horizontal, _vertical, _jump,
             Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift), isAiming,
             Input.GetKey(KeyCode.Q), _respawn, currentCameraRotationY, currentCameraRotationX);
-        input.SpeedMultiplier = upgradeManager.Local.speedMultiplier;
-        input.JumpMultiplier = upgradeManager.Local.jumpMultiplier;
-        input.DashForceMultiplier = upgradeManager.Local.dashForceMultiplier;
-        input.DashRegenMultiplier = upgradeManager.Local.dashRegenMultiplier;
-        input.StaminaRegenMultiplier = upgradeManager.Local.staminaRegenMultiplier;
+        input.SpeedMultiplier = PlayerMovement.Local.Upgrades.speedMultiplier.Value;
+        input.JumpMultiplier = PlayerMovement.Local.Upgrades.jumpMultiplier.Value;
+        input.DashForceMultiplier = PlayerMovement.Local.Upgrades.dashForceMultiplier.Value;
+        input.DashRegenMultiplier = PlayerMovement.Local.Upgrades.dashRegenMultiplier.Value;
+        input.StaminaRegenMultiplier = PlayerMovement.Local.Upgrades.staminaRegenMultiplier.Value;
         input.CanSprint = StaminaController.Local.canSprint;
         _jump = false;
         _respawn = false;
@@ -464,6 +465,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
 
     private void Awake() {
+        Upgrades = GetComponent<upgradeManager>();
         baseGroundAcceleration = groundAcceleration;
         baseGroundDeceleration = groundDeceleration;
         baseFriction = friction;
@@ -550,8 +552,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             playerCamera = Camera.main;
             PersistentObjects.Ensure(playerCamera);
 
-            upgradeManager[] upgradeManagers = FindObjectsByType<upgradeManager>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            PersistentSceneObject.Keep(upgradeManagers[0].gameObject, "UpgradeUI");
+            PersistentSceneObject.Keep(SceneReferenceContainer.Local.upgradeWindow.transform.root.gameObject, "UpgradeUI");
             sc = GetComponent<StaminaController>();
 
             global::SceneManager.Instance.Reset();
@@ -931,7 +932,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
     private void Update() {
         if (ServerController.serverAnimationPlaying || !started
-            || upgradeManager.Local == null || Shooting.Local == null || StaminaController.Local == null) {
+            || (PlayerMovement.Local == null || PlayerMovement.Local.Upgrades == null) || Shooting.Local == null || StaminaController.Local == null) {
             lastPosition = playerTransform.position;
             velocityTransform = Vector3.zero;
             return;
@@ -1662,7 +1663,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (Local.killCount == 0 && Local.serverController != null)
             Local.StartCoroutine(Local.serverController.StartFirstKillScene());
 
-        upgradeManager.Local.killPoints++;
+        PlayerMovement.Local.Upgrades.AddKillPoints(1);
         Local.killCount++;
         HealthController.healAnim = true;
         SaveSystem.SavePlayerData();
@@ -1925,7 +1926,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
     IEnumerator stationaryHealing() {
         elapsedHealTime = 0f;
-        while (elapsedHealTime < DamageControl.HealChannelTime / upgradeManager.Local.regenSpeedMultiplier) {
+        while (elapsedHealTime < DamageControl.HealChannelTime / PlayerMovement.Local.Upgrades.regenSpeedMultiplier.Value) {
             healParticles.healing = true;
             if (!(Input.GetKey(KeyCode.Q) && !CameraZoom.moving && !Shaker.shooting
                   && DamageControl.Local != null && DamageControl.Local.health.Value < 180.0f && isGrounded && !Shooting.Local.reloading)) {

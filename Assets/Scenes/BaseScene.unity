@@ -7009,39 +7009,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 181074244}
   m_CullTransparentMesh: 1
---- !u!114 &182781393
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 788057015}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c25009629f85e374195fef494f68053d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  killPointText: {fileID: 124456807}
-  upgradeText: {fileID: 1607505799}
-  upgradeWindow: {fileID: 1453522393}
-  upgradeBarContainer: {fileID: 114595723}
-  upgradeFactor: 0.25
-  upgradeCost: 1
-  killPoints: 100
-  upgradePoints: 0
-  speedMultiplier: 1
-  jumpMultiplier: 1
-  dashForceMultiplier: 1
-  dashRegenMultiplier: 1
-  regenSpeedMultiplier: 1
-  staminaRegenMultiplier: 1
-  fireRateMultiplier: 1
-  damageMultiplier: 1
-  reloadSpeedMultiplier: 1
-  inventoryWindow: {fileID: 593582952}
-  keyCountText: {fileID: 1110255353}
-  capsuleCountText: {fileID: 836583522}
-  upgradesPurchased: 000000000000000000000000000000000000000000000000000000000000000000000000
 --- !u!114 &182781394
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7808,6 +7775,13 @@ MonoBehaviour:
   portal4A: {fileID: 1984127925}
   portal4B: {fileID: 1817005740}
   serverPortal: {fileID: 1817005740}
+  killPointText: {fileID: 124456807}
+  upgradeText: {fileID: 1607505799}
+  upgradeWindow: {fileID: 1453522393}
+  upgradeBarContainer: {fileID: 114595723}
+  keyCountText: {fileID: 1110255353}
+  capsuleCountText: {fileID: 836583522}
+  inventoryWindow: {fileID: 593582952}
 --- !u!1001 &263380178
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12653,9 +12627,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5690455202316591155, guid: 81b4c3a23888b5c4e9aa4b7633be23b7, type: 3}
       insertIndex: -1
       addedObject: {fileID: 182781394}
-    - targetCorrespondingSourceObject: {fileID: 5690455202316591155, guid: 81b4c3a23888b5c4e9aa4b7633be23b7, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 182781393}
   m_SourcePrefab: {fileID: 100100000, guid: 81b4c3a23888b5c4e9aa4b7633be23b7, type: 3}
 --- !u!1 &788057015 stripped
 GameObject:

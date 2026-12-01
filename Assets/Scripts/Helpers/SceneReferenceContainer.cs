@@ -33,6 +33,15 @@ public class SceneReferenceContainer : MonoBehaviour
     public GameObject portal4A;
     public GameObject portal4B;
     public GameObject serverPortal;
+    
+    [Header("Upgrades")]
+    public TextMeshProUGUI killPointText;
+    public TextMeshProUGUI upgradeText;
+    public GameObject upgradeWindow;
+    public Transform upgradeBarContainer;
+    public TextMeshProUGUI keyCountText;
+    public TextMeshProUGUI capsuleCountText;
+    public GameObject inventoryWindow;
 
     public static SceneReferenceContainer Local { get; private set; }
 

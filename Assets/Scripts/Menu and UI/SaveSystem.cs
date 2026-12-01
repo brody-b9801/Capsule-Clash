@@ -61,10 +61,10 @@ public class SaveSystem : MonoBehaviour
 
     public static void ApplyPendingUpgradeData(upgradeManager manager)
     {
-        manager.killPoints = pendingKillPoints;
-        manager.upgradePoints = pendingUpgradePoints;
+        manager.setKillPoints(pendingKillPoints);
+        manager.setUpgradePoints(pendingUpgradePoints);
         if (pendingUpgradesPurchased != null)
-            manager.upgradesPurchased = pendingUpgradesPurchased;
+            manager.setUpgradesPurchased(pendingUpgradesPurchased);
     }
 
     static bool pendingMazeKeyAcquired;
@@ -75,12 +75,12 @@ public class SaveSystem : MonoBehaviour
 
     public static void CaptureSessionData()
     {
-        upgradeManager manager = upgradeManager.Local;
+        upgradeManager manager = PlayerMovement.Local != null ? PlayerMovement.Local.Upgrades : null;
         if (manager != null)
         {
-            pendingKillPoints = manager.killPoints;
-            pendingUpgradePoints = manager.upgradePoints;
-            pendingUpgradesPurchased = manager.upgradesPurchased;
+            pendingKillPoints = manager.getKillPoints();
+            pendingUpgradePoints = manager.getUpgradePoints();
+            pendingUpgradesPurchased = manager.getUpgradesPurchased();
         }
 
         ServerController server = ServerController.Local;
@@ -163,8 +163,8 @@ public class SaveSystem : MonoBehaviour
         pendingLifetimeKills = playerData.lifetimeKills;
         pendingIntroDone = playerData.introDone;
 
-        if (upgradeManager.Local != null)
-            ApplyPendingUpgradeData(upgradeManager.Local);
+        if ((PlayerMovement.Local != null && PlayerMovement.Local.Upgrades != null))
+            ApplyPendingUpgradeData(PlayerMovement.Local.Upgrades);
         if (ServerController.Local != null)
             ApplyPendingServerData(ServerController.Local);
         if (PlayerMovement.Local != null)
@@ -173,10 +173,10 @@ public class SaveSystem : MonoBehaviour
     public static void SavePlayerData()
     {
         if (testingLocal) return;
-        upgradeManager manager = upgradeManager.Local;
-        int savedKillPoints = manager != null ? manager.killPoints : pendingKillPoints;
-        int savedUpgradePoints = manager != null ? manager.upgradePoints : pendingUpgradePoints;
-        int[] savedUpgradesPurchased = manager != null ? manager.upgradesPurchased : pendingUpgradesPurchased;
+        upgradeManager manager = PlayerMovement.Local != null ? PlayerMovement.Local.Upgrades : null;
+        int savedKillPoints = manager != null ? manager.getKillPoints() : pendingKillPoints;
+        int savedUpgradePoints = manager != null ? manager.getUpgradePoints() : pendingUpgradePoints;
+        int[] savedUpgradesPurchased = manager != null ? manager.getUpgradesPurchased() : pendingUpgradesPurchased;
 
         ServerController server = ServerController.Local;
         bool savedMazeKey = server != null ? server.mazeKeyAcquired : pendingMazeKeyAcquired;

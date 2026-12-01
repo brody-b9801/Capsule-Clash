@@ -37,7 +37,7 @@ public class ReloadAnimation : MonoBehaviour
         animator.ResetTrigger("Shoot");
         animator.ResetTrigger("NoReload");
         float dimensionModifier = PlayerMovement.Local != null ? PlayerMovement.Local.ReloadSpeedModifier : 1f;
-        animator.speed = (upgradeManager.Local != null ? upgradeManager.Local.reloadSpeedMultiplier : 1f) * dimensionModifier;
+        animator.speed = ((PlayerMovement.Local != null && PlayerMovement.Local.Upgrades != null) ? PlayerMovement.Local.Upgrades.reloadSpeedMultiplier.Value : 1f) * dimensionModifier;
         animator.SetTrigger(ReloadTrigger);
     }
 

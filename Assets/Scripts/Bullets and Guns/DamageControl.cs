@@ -120,7 +120,7 @@ public class DamageControl : NetworkBehaviour
         if (IsOwner)
         {
             Local = this;
-            SetDamageMultiplier(upgradeManager.Local != null ? upgradeManager.Local.getDamageMulti() : 1f);
+            SetDamageMultiplier((PlayerMovement.Local != null && PlayerMovement.Local.Upgrades != null) ? PlayerMovement.Local.Upgrades.getDamageMulti() : 1f);
             HealthController.updateHealth();
         }
     }
