@@ -311,7 +311,7 @@ public class Shooting : NetworkBehaviour
                 else                          RetroDither.shotFired    = true;
                 ReloadAnimation.PlayAnim();
                 StartCoroutine(EnableDisable());
-                nextFireTime = Time.time + 1f / fireRate * upgradeManager.Local.fireRateMultiplier;
+                nextFireTime = Time.time + 1f / fireRate * upgradeManager.Local.fireRateMultiplier.Value;
                 ammo--;
             }
             else if (!(inputCheck && ammo > 0 && !reloading))
@@ -687,7 +687,7 @@ public class Shooting : NetworkBehaviour
         (Local.currentGun == currGun.Sniper ? SniperReloadDuration
             : (Local.currentGun == currGun.Shotgun && Local.shottieNum == 1) ? ShotgunSingleShellReloadDuration
             : ReloadDuration)
-        / (upgradeManager.Local.reloadSpeedMultiplier * PlayerMovement.Local.ReloadSpeedModifier);
+        / (upgradeManager.Local.reloadSpeedMultiplier.Value * PlayerMovement.Local.ReloadSpeedModifier);
 
     IEnumerator waitReload()
     {

@@ -383,8 +383,8 @@ public class ServerController : MonoBehaviour {
         return text
             .Replace("{COST}", EssenceCost.ToString())
             .Replace("{REWARD}", TokenReward.ToString())
-            .Replace("{ESSENCE}", upgrades != null ? upgrades.killPoints.ToString() : "0")
-            .Replace("{TOKENS}", upgrades != null ? upgrades.upgradePoints.ToString() : "0")
+            .Replace("{ESSENCE}", upgrades != null ? upgrades.killPoints.Value.ToString() : "0")
+            .Replace("{TOKENS}", upgrades != null ? upgrades.upgradePoints.Value.ToString() : "0")
             .Replace("{DELIVERED}", keysDelivered.ToString())
             .Replace("{REMAINING}", (KeyTotal - keyCount).ToString())
             .Replace("{WALL}", SettingsController.buildKeys.wallKey.ToString())
@@ -593,7 +593,7 @@ public class ServerController : MonoBehaviour {
         while (keysDelivered < keyCount) {
             yield return PlayLines(Script.KeyReceived);
             keysDelivered++;
-            upgradeManager.Local.upgradePoints += TokenReward;
+            upgradeManager.Local.AddUpgradePoints(TokenReward);
             SaveSystem.SavePlayerData();
             yield return PlayLines(Script.KeyDeliveries[Mathf.Min(keysDelivered, Script.KeyDeliveries.Length) - 1]);
         }
@@ -658,8 +658,8 @@ public class ServerController : MonoBehaviour {
     }
 
     private void Feed(ref bool keyAcquired, IEnumerator cutscene) {
-        if (upgradeManager.Local.killPoints >= EssenceCost) {
-            upgradeManager.Local.killPoints -= EssenceCost;
+        if (upgradeManager.Local.killPoints.Value >= EssenceCost) {
+            upgradeManager.Local.AddKillPoints(-EssenceCost);
             keyAcquired = true;
             RunScene(cutscene);
             SaveSystem.SavePlayerData();

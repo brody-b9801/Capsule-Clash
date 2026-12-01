@@ -1,10 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using TMPro;
 using Unity.VisualScripting;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using System;
 
 public class upgradeManager : NetworkBehaviour
 {
@@ -25,18 +27,18 @@ public class upgradeManager : NetworkBehaviour
 
     public bool UpgradeWindowOpen => upgradeWindow != null && upgradeWindow.activeSelf;
 
-    public SyncVar<int> killPoints;
-    public SyncVar<int> upgradePoints;
+    public readonly SyncVar<int> killPoints = new();
+    public readonly SyncVar<int> upgradePoints = new();
 
-    public SyncVar<float> speedMultiplier; // Done
-    public SyncVar<float> jumpMultiplier; // Done
-    public SyncVar<float> dashForceMultiplier; // Done
-    public SyncVar<float> dashRegenMultiplier; // Done
-    public SyncVar<float> regenSpeedMultiplier; // Done
-    public SyncVar<float> staminaRegenMultiplier; // Done
-    public SyncVar<float> fireRateMultiplier; // Done
-    public SyncVar<float> damageMultiplier; // Done
-    public SyncVar<float> reloadSpeedMultiplier; // Done
+    public readonly SyncVar<float> speedMultiplier = new(1f); // Done
+    public readonly SyncVar<float> jumpMultiplier = new(1f); // Done
+    public readonly SyncVar<float> dashForceMultiplier = new(1f); // Done
+    public readonly SyncVar<float> dashRegenMultiplier = new(1f); // Done
+    public readonly SyncVar<float> regenSpeedMultiplier = new(1f); // Done
+    public readonly SyncVar<float> staminaRegenMultiplier = new(1f); // Done
+    public readonly SyncVar<float> fireRateMultiplier = new(1f); // Done
+    public readonly SyncVar<float> damageMultiplier = new(1f); // Done
+    public readonly SyncVar<float> reloadSpeedMultiplier = new(1f); // Done
 
     private bool openingWindow = false;
     private bool openingWindowInv = false;
@@ -45,40 +47,16 @@ public class upgradeManager : NetworkBehaviour
     private Coroutine upgradeToggleCoroutine;
     private Coroutine inventoryToggleCoroutine;
 
-    public SyncVar<int[]> upgradesPurchased;
+    public readonly SyncList<int> upgradesPurchased = new();
     private RectTransform[] upgradeRects = new RectTransform[9];
 
-    public int getKillPoints()
-    {
-        return RequestKP();    
-    }
+    public int getKillPoints() => killPoints.Value;
 
-    [ServerRpc]
-    private int RequestKP() => killPoints.Value;
+    public int getUpgradePoints() => upgradePoints.Value;
 
-    public int getUpgradePoints()
-    {
-        return RequestUP();    
-    }
+    public int[] getUpgradesPurchased() => upgradesPurchased.ToArray();
 
-    [ServerRpc]
-    private int RequestUP() => upgradePoints.Value;
-
-    public int[] getUpgradesPurchased()
-    {
-        return RequestUpPu();    
-    }
-
-    [ServerRpc]
-    private int[] RequestUpPu() => upgradesPurchased.Value;
-
-    public float getDamageMulti()
-    {
-        return RequestDM();
-    }
-
-    [ServerRpc]
-    private float RequestDM() => damageMultiplier.Value;
+    public float getDamageMulti() => damageMultiplier.Value;
 
     public void setKillPoints(int kp)
     {
@@ -102,7 +80,17 @@ public class upgradeManager : NetworkBehaviour
     }
 
     [ServerRpc]
-    private void setUpPu(int[] up) => upgradesPurchased.Value = up;
+    private void setUpPu(int[] up)
+    {
+        upgradesPurchased.Clear();
+        upgradesPurchased.AddRange(up);
+    }
+
+    [ServerRpc]
+    public void AddKillPoints(int amount) => killPoints.Value += amount;
+
+    [ServerRpc]
+    public void AddUpgradePoints(int amount) => upgradePoints.Value += amount;
 
     private void SyncDamageMultiplier()
     {
@@ -126,6 +114,13 @@ public class upgradeManager : NetworkBehaviour
     void OnDestroy()
     {
         if (Local == this) Local = null;
+    }
+
+    public override void OnStartServer()
+    {
+        base.OnStartServer();
+        if (upgradesPurchased.Count == 0)
+            upgradesPurchased.AddRange(new int[9]);
     }
 
     void Start()
@@ -167,57 +162,109 @@ public class upgradeManager : NetworkBehaviour
 
         if (upgradeWindow.activeSelf) {
             killPointText.text = upgradePoints.ToString() + "x";  
-            if (upgradePoints >= upgradeCost) {  
-                if (upgradesPurchased[0] < 4 && Input.GetKeyDown(KeyCode.Alpha1)) {
-                    speedMultiplier += upgradeFactor * .75f;
-                    upgradePoints -= (int)upgradeCost;
-                    upgradesPurchased[0]++;
-                    SaveSystem.SavePlayerData();
-                } else if (upgradesPurchased[1] < 4 && Input.GetKeyDown(KeyCode.Alpha2)) {
-                    jumpMultiplier += upgradeFactor;
-                    upgradePoints -= (int)upgradeCost;
-                    upgradesPurchased[1]++;
-                    SaveSystem.SavePlayerData();
-                } else if (upgradesPurchased[2] < 4 && Input.GetKeyDown(KeyCode.Alpha3)) {
-                    dashForceMultiplier += upgradeFactor;
-                    upgradePoints -= (int)upgradeCost;
-                    upgradesPurchased[2]++;
-                    SaveSystem.SavePlayerData();
-                } else if (upgradesPurchased[3] < 4 && Input.GetKeyDown(KeyCode.Alpha4)) {
-                    dashRegenMultiplier += upgradeFactor * 2;
-                    upgradePoints -= (int)upgradeCost;
-                    upgradesPurchased[3]++;
-                    SaveSystem.SavePlayerData();
-                } else if (upgradesPurchased[4] < 4 && Input.GetKeyDown(KeyCode.Alpha5)) {
-                    regenSpeedMultiplier += upgradeFactor;
-                    upgradePoints -= (int)upgradeCost;
-                    upgradesPurchased[4]++;
-                    SaveSystem.SavePlayerData();
-                } else if (upgradesPurchased[5] < 4 && Input.GetKeyDown(KeyCode.Alpha6)) {
-                    staminaRegenMultiplier += upgradeFactor;
-                    upgradePoints -= (int)upgradeCost;
-                    upgradesPurchased[5]++;
-                    SaveSystem.SavePlayerData();
-                } else if (upgradesPurchased[6] < 4 && Input.GetKeyDown(KeyCode.Alpha7)) {
-                    fireRateMultiplier += upgradeFactor;
-                    upgradePoints -= (int)upgradeCost;
-                    upgradesPurchased[6]++;
-                    SaveSystem.SavePlayerData();
-                } else if (upgradesPurchased[7] < 4 && Input.GetKeyDown(KeyCode.Alpha8)) {
-                    damageMultiplier += upgradeFactor;
-                    upgradePoints -= (int)upgradeCost;
-                    upgradesPurchased[7]++;
-                    SyncDamageMultiplier();
-                    SaveSystem.SavePlayerData();
-                } else if (upgradesPurchased[8] < 4 && Input.GetKeyDown(KeyCode.Alpha9)) {
-                    reloadSpeedMultiplier += upgradeFactor;
-                    upgradePoints -= (int)upgradeCost;
-                    upgradesPurchased[8]++;
-                    SaveSystem.SavePlayerData();
-                }
+            
+            // if (upgradesPurchased[0] < 4 && Input.GetKeyDown(KeyCode.Alpha1)) {
+            //     if (SufficientPoints()) {
+            //         speedMultiplier += upgradeFactor * .75f;
+            //         upgradePoints -= (int)upgradeCost;
+            //         upgradesPurchased[0]++;
+            //         SaveSystem.SavePlayerData();
+            //     }
+            // } else if (upgradesPurchased[1] < 4 && Input.GetKeyDown(KeyCode.Alpha2)) {
+            //     if (SufficientPoints()) {
+            //         jumpMultiplier += upgradeFactor;
+            //         upgradePoints -= (int)upgradeCost;
+            //         upgradesPurchased[1]++;
+            //         SaveSystem.SavePlayerData();
+            //     }
+            // } else if (upgradesPurchased[2] < 4 && Input.GetKeyDown(KeyCode.Alpha3)) {
+            //     if (SufficientPoints()) {
+            //         dashForceMultiplier += upgradeFactor;
+            //         upgradePoints -= (int)upgradeCost;
+            //         upgradesPurchased[2]++;
+            //         SaveSystem.SavePlayerData();
+            //     }
+            // } else if (upgradesPurchased[3] < 4 && Input.GetKeyDown(KeyCode.Alpha4)) {
+            //     if (SufficientPoints()) {
+            //         dashRegenMultiplier += upgradeFactor * 2;
+            //         upgradePoints -= (int)upgradeCost;
+            //         upgradesPurchased[3]++;
+            //         SaveSystem.SavePlayerData();
+            //     }
+            // } else if (upgradesPurchased[4] < 4 && Input.GetKeyDown(KeyCode.Alpha5)) {
+            //     if (SufficientPoints()) {
+            //         regenSpeedMultiplier += upgradeFactor;
+            //         upgradePoints -= (int)upgradeCost;
+            //         upgradesPurchased[4]++;
+            //         SaveSystem.SavePlayerData();
+            //     }
+            // } else if (upgradesPurchased[5] < 4 && Input.GetKeyDown(KeyCode.Alpha6)) {
+            //     if (SufficientPoints()) {
+            //         staminaRegenMultiplier += upgradeFactor;
+            //         upgradePoints -= (int)upgradeCost;
+            //         upgradesPurchased[5]++;
+            //         SaveSystem.SavePlayerData();
+            //     }
+            // } else if (upgradesPurchased[6] < 4 && Input.GetKeyDown(KeyCode.Alpha7)) {
+            //     if (SufficientPoints()) {
+            //         fireRateMultiplier += upgradeFactor;
+            //         upgradePoints -= (int)upgradeCost;
+            //         upgradesPurchased[6]++;
+            //         SaveSystem.SavePlayerData();
+            //     }
+            // } else if (upgradesPurchased[7] < 4 && Input.GetKeyDown(KeyCode.Alpha8)) {
+            //     if (SufficientPoints()) {
+            //         damageMultiplier += upgradeFactor;
+            //         upgradePoints -= (int)upgradeCost;
+            //         upgradesPurchased[7]++;
+            //         SyncDamageMultiplier();
+            //         SaveSystem.SavePlayerData();
+            //     }
+            // } else if (upgradesPurchased[8] < 4 && Input.GetKeyDown(KeyCode.Alpha9)) {
+            //     if (SufficientPoints()) {
+            //         reloadSpeedMultiplier += upgradeFactor;
+            //         upgradePoints -= (int)upgradeCost;
+            //         upgradesPurchased[8]++;
+            //         SaveSystem.SavePlayerData();
+            //     }
+            // }
+            if (Input.GetKeyDown(KeyCode.Alpha1) && SufficientPoints()) {
+                BuyUpgrade(KeyCode.Alpha1);
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha2) && SufficientPoints()) {
+                BuyUpgrade(KeyCode.Alpha2);
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha3) && SufficientPoints()) {
+                BuyUpgrade(KeyCode.Alpha3);
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha4) && SufficientPoints()) {
+                BuyUpgrade(KeyCode.Alpha4);
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha5) && SufficientPoints()) {
+                BuyUpgrade(KeyCode.Alpha5);
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha6) && SufficientPoints()) {
+                BuyUpgrade(KeyCode.Alpha6);
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha7) && SufficientPoints()) {
+                BuyUpgrade(KeyCode.Alpha7);
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha8) && SufficientPoints()) {
+                BuyUpgrade(KeyCode.Alpha8);
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha9) && SufficientPoints()) {
+                BuyUpgrade(KeyCode.Alpha9);
             }
             
-            for (int i = 0; i < upgradesPurchased.Length; i++) {
+            for (int i = 0; i < upgradesPurchased.Count; i++) {
                 float fillAmount = upgradesPurchased[i] / 4f;
                 RectTransform fillBar = upgradeRects[i].GetChild(2).GetComponent<RectTransform>();
                 fillBar.sizeDelta = new Vector2(180 * fillAmount, fillBar.sizeDelta.y);
@@ -230,6 +277,62 @@ public class upgradeManager : NetworkBehaviour
             capsuleCountText.text = killPoints.ToString();
         }
     }
+
+    [ServerRpc]
+    private void BuyUpgrade(KeyCode input)
+    {
+        if (upgradePoints.Value >= upgradeCost) {  
+            if (upgradesPurchased[0] < 4 && input == KeyCode.Alpha1) {
+                speedMultiplier.Value += upgradeFactor * .75f;
+                upgradePoints.Value -= (int)upgradeCost;
+                upgradesPurchased[0]++;
+                SaveSystem.SavePlayerData();
+            } else if (upgradesPurchased[1] < 4 && input == KeyCode.Alpha2) {
+                jumpMultiplier.Value += upgradeFactor;
+                upgradePoints.Value -= (int)upgradeCost;
+                upgradesPurchased[1]++;
+                SaveSystem.SavePlayerData();
+            } else if (upgradesPurchased[2] < 4 && input == KeyCode.Alpha3) {
+                dashForceMultiplier.Value += upgradeFactor;
+                upgradePoints.Value -= (int)upgradeCost;
+                upgradesPurchased[2]++;
+                SaveSystem.SavePlayerData();
+            } else if (upgradesPurchased[3] < 4 && input == KeyCode.Alpha4) {
+                dashRegenMultiplier.Value += upgradeFactor * 2;
+                upgradePoints.Value -= (int)upgradeCost;
+                upgradesPurchased[3]++;
+                SaveSystem.SavePlayerData();
+            } else if (upgradesPurchased[4] < 4 && input == KeyCode.Alpha5) {
+                regenSpeedMultiplier.Value += upgradeFactor;
+                upgradePoints.Value -= (int)upgradeCost;
+                upgradesPurchased[4]++;
+                SaveSystem.SavePlayerData();
+            } else if (upgradesPurchased[5] < 4 && input == KeyCode.Alpha6) {
+                staminaRegenMultiplier.Value += upgradeFactor;
+                upgradePoints.Value -= (int)upgradeCost;
+                upgradesPurchased[5]++;
+                SaveSystem.SavePlayerData();
+            } else if (upgradesPurchased[6] < 4 && input == KeyCode.Alpha7) {
+                fireRateMultiplier.Value += upgradeFactor;
+                upgradePoints.Value -= (int)upgradeCost;
+                upgradesPurchased[6]++;
+                SaveSystem.SavePlayerData();
+            } else if (upgradesPurchased[7] < 4 && input == KeyCode.Alpha8) {
+                damageMultiplier.Value += upgradeFactor;
+                upgradePoints.Value -= (int)upgradeCost;
+                upgradesPurchased[7]++;
+                SyncDamageMultiplier();
+                SaveSystem.SavePlayerData();
+            } else if (upgradesPurchased[8] < 4 && input == KeyCode.Alpha9) {
+                reloadSpeedMultiplier.Value += upgradeFactor;
+                upgradePoints.Value -= (int)upgradeCost;
+                upgradesPurchased[8]++;
+                SaveSystem.SavePlayerData();
+            }
+        }
+    }
+
+    private bool SufficientPoints() => upgradePoints.Value >= upgradeCost;
 
     IEnumerator ToggleUpgradeWindow()
     {
