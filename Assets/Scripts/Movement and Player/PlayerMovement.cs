@@ -1070,8 +1070,19 @@ public class PlayerMovement : TickNetworkBehaviour {
         public void SetTick(uint value) => _tick = value;
     }
 
+    private void ApplyServerUpgrades(ref MoveInput input)
+    {
+        if (Upgrades == null) return;
+        input.SpeedMultiplier = Upgrades.speedMultiplier.Value;
+        input.JumpMultiplier = Upgrades.jumpMultiplier.Value;
+        input.DashForceMultiplier = Upgrades.dashForceMultiplier.Value;
+        input.DashRegenMultiplier = Upgrades.dashRegenMultiplier.Value;
+        input.StaminaRegenMultiplier = Upgrades.staminaRegenMultiplier.Value;
+    }
+
     private ServerOutput MovementLoop(MoveInput input, ReplicateState state)
     {
+        if (IsServerStarted) ApplyServerUpgrades(ref input);
         ServerOutput result = simState;
 
         var respawnCheck = CheckRespawn(input, result, state);
@@ -1663,7 +1674,6 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (Local.killCount == 0 && Local.serverController != null)
             Local.StartCoroutine(Local.serverController.StartFirstKillScene());
 
-        PlayerMovement.Local.Upgrades.AddKillPoints(1);
         Local.killCount++;
         HealthController.healAnim = true;
         SaveSystem.SavePlayerData();

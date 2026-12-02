@@ -65,6 +65,8 @@ public class SaveSystem : MonoBehaviour
         manager.setUpgradePoints(pendingUpgradePoints);
         if (pendingUpgradesPurchased != null)
             manager.setUpgradesPurchased(pendingUpgradesPurchased);
+        int keysFed = (pendingMazeKeyAcquired ? 1 : 0) + (pendingSpaceKeyAcquired ? 1 : 0) + (pendingIceKeyAcquired ? 1 : 0);
+        manager.setKeyProgress(keysFed, pendingKeysDelivered);
     }
 
     static bool pendingMazeKeyAcquired;

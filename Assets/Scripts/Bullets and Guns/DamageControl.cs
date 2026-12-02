@@ -216,6 +216,10 @@ public class DamageControl : NetworkBehaviour
             if (shooterDamage != null && shooterDamage != this && shooterDamage.health.Value > 0f)
                 shooterDamage.health.Value = MaxHealth;
 
+            upgradeManager shooterUpgrades = shooter.GetComponent<upgradeManager>();
+            if (shooterUpgrades != null && shooterUpgrades != GetComponent<upgradeManager>())
+                shooterUpgrades.ServerAwardKill();
+
             PlayerMovement victimMovement = GetComponent<PlayerMovement>();
             if (victimMovement != null) victimMovement.killHealSync(shooter);
         }
