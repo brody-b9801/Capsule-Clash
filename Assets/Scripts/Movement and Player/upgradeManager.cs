@@ -93,11 +93,38 @@ public class upgradeManager : NetworkBehaviour
         upgradesPurchased.AddRange(up);
     }
 
-    [ServerRpc]
-    public void AddKillPoints(int amount) => killPoints.Value += amount;
+    public readonly SyncVar<int> keysFed = new();
+    public readonly SyncVar<int> keysRewarded = new();
+
+    public void setKeyProgress(int fed, int rewarded) => setKeys(fed, rewarded);
 
     [ServerRpc]
-    public void AddUpgradePoints(int amount) => upgradePoints.Value += amount;
+    private void setKeys(int fed, int rewarded)
+    {
+        keysFed.Value = Mathf.Clamp(fed, 0, ServerController.KeyTotal);
+        keysRewarded.Value = Mathf.Clamp(rewarded, 0, keysFed.Value);
+    }
+
+    [Server]
+    public void ServerAwardKill() => killPoints.Value++;
+
+    public bool CanFeed => killPoints.Value >= ServerController.EssenceCost && keysFed.Value < ServerController.KeyTotal;
+
+    [ServerRpc]
+    public void RequestFeed()
+    {
+        if (!CanFeed) return;
+        killPoints.Value -= ServerController.EssenceCost;
+        keysFed.Value++;
+    }
+
+    [ServerRpc]
+    public void RequestKeyReward()
+    {
+        if (keysRewarded.Value >= keysFed.Value) return;
+        keysRewarded.Value++;
+        upgradePoints.Value += ServerController.TokenReward;
+    }
 
     private void SyncDamageMultiplier()
     {
@@ -123,8 +150,9 @@ public class upgradeManager : NetworkBehaviour
         upgradePoints.OnChange += OnPointsChanged;
         upgradesPurchased.OnChange += OnUpgradesPurchasedChanged;
         damageMultiplier.OnChange += OnDamageMultiplierChanged;
-        if (IsOwner)
-            SaveSystem.ApplyPendingUpgradeData(this);
+        if (!IsOwner) return;
+        SaveSystem.ApplyPendingUpgradeData(this);
+        InitializeOwnerUI();
     }
 
     public override void OnStopClient()
@@ -159,9 +187,8 @@ public class upgradeManager : NetworkBehaviour
             upgradesPurchased.AddRange(new int[9]);
     }
 
-    void Start()
+    private void InitializeOwnerUI()
     {
-        if (!IsOwner) return;
         SyncDamageMultiplier();
 
         upgradeWindowRect = upgradeWindow.GetComponent<RectTransform>();

@@ -8,9 +8,9 @@ public class ServerController : MonoBehaviour {
 
     #region Dialogue
 
-    private const int EssenceCost = 5;
-    private const int TokenReward = 12;
-    private const int KeyTotal = 3;
+    public const int EssenceCost = 5;
+    public const int TokenReward = 12;
+    public const int KeyTotal = 3;
     private const float BaseHoldSeconds = 2f;
     private const float HoldSecondsPerChar = 0.04f;
 
@@ -593,7 +593,7 @@ public class ServerController : MonoBehaviour {
         while (keysDelivered < keyCount) {
             yield return PlayLines(Script.KeyReceived);
             keysDelivered++;
-            PlayerMovement.Local.Upgrades.AddUpgradePoints(TokenReward);
+            PlayerMovement.Local.Upgrades.RequestKeyReward();
             SaveSystem.SavePlayerData();
             yield return PlayLines(Script.KeyDeliveries[Mathf.Min(keysDelivered, Script.KeyDeliveries.Length) - 1]);
         }
@@ -658,8 +658,8 @@ public class ServerController : MonoBehaviour {
     }
 
     private void Feed(ref bool keyAcquired, IEnumerator cutscene) {
-        if (PlayerMovement.Local.Upgrades.killPoints.Value >= EssenceCost) {
-            PlayerMovement.Local.Upgrades.AddKillPoints(-EssenceCost);
+        if (PlayerMovement.Local.Upgrades.CanFeed) {
+            PlayerMovement.Local.Upgrades.RequestFeed();
             keyAcquired = true;
             RunScene(cutscene);
             SaveSystem.SavePlayerData();
