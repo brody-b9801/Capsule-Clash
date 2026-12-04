@@ -408,7 +408,7 @@ MonoBehaviour:
   wire: {fileID: 2100000, guid: 559056aa714c93c40a398fbaa32f25e3, type: 2}
   nails: {fileID: 2100000, guid: 9cc40215f6d25884581f7aec9879da2d, type: 2}
   gun: {fileID: 2100000, guid: 78514e5d586ee6748a19a6fb9395675e, type: 2}
-  damageFlashDuration: 0.15
+  damageFlashDuration: 0.1
   desertLitColor: {r: 1, g: 0.7137255, b: 0.64705884, a: 1}
   desertUnlitColor: {r: 0.7058824, g: 0.7058824, b: 1, a: 1}
   desertHardEdgeLightColor: {r: 0, g: 0, b: 0.19607843, a: 1}
@@ -429,6 +429,7 @@ MonoBehaviour:
   serverUnlitColor: {r: 0.7058824, g: 0.7058824, b: 1, a: 1}
   serverHardEdgeLightColor: {r: 0, g: 0, b: 0.19607843, a: 1}
   serverPlayerUnlitColor: {r: 0.60784316, g: 0.60784316, b: 1, a: 1}
+  renderer: {fileID: 7095777460650509316}
 --- !u!114 &4555525927683178864
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -664,6 +665,7 @@ MonoBehaviour:
   _networkObjectCache: {fileID: 1447310636841987035}
   damage: 18
   maxSpawnProtectionTime: 15
+  deathParticles: {fileID: 7610292717667865754, guid: 083d1122a408b5b48b7207ea79dd1dbf, type: 3}
 --- !u!114 &7782770748290468080
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -692,18 +694,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c25009629f85e374195fef494f68053d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::upgradeManager
-  killPoints: 100
-  upgradePoints: 0
-  speedMultiplier: 1
-  jumpMultiplier: 1
-  dashForceMultiplier: 1
-  dashRegenMultiplier: 1
-  regenSpeedMultiplier: 1
-  staminaRegenMultiplier: 1
-  fireRateMultiplier: 1
-  damageMultiplier: 1
-  reloadSpeedMultiplier: 1
-  upgradesPurchased: 000000000000000000000000000000000000000000000000000000000000000000000000
+  _componentIndexCache: 255
+  _addedNetworkObject: {fileID: 1447310636841987035}
+  _networkObjectCache: {fileID: 0}
 --- !u!1 &6834760843148242801
 GameObject:
   m_ObjectHideFlags: 0
