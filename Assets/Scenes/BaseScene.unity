@@ -35694,6 +35694,14 @@ PrefabInstance:
       propertyPath: ColorModule.gradient.maxGradient.key1.a
       value: 0.23529412
       objectReference: {fileID: 0}
+    - target: {fileID: 4080558412061472621, guid: f41da99d3acdfaa4fa9088d60a802078, type: 3}
+      propertyPath: m_Name
+      value: SnowParticles
+      objectReference: {fileID: 0}
+    - target: {fileID: 5358621959307982681, guid: f41da99d3acdfaa4fa9088d60a802078, type: 3}
+      propertyPath: m_Name
+      value: SprintLines
+      objectReference: {fileID: 0}
     - target: {fileID: 5490555043948293795, guid: f41da99d3acdfaa4fa9088d60a802078, type: 3}
       propertyPath: orthographic
       value: 0
