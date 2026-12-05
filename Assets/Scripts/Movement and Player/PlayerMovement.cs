@@ -174,7 +174,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     [SerializeField] private float turnAnimTune = 1f;
     [SerializeField] private float sidewaysAnimTune = 1f;
     [SerializeField] private float breatheAnimTune = 1f;
-    [SerializeField] private float aimBreatheScale = 0.3f;
+    [SerializeField] private float aimBreatheScale = 0f;
     private float breatheAimScale = 1f;
     [SerializeField] private Material selfMaterial;
     public float elapsedHealTime;

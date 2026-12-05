@@ -50,7 +50,7 @@ public class ChangeMat : NetworkBehaviour
     private static readonly int UnlitColorID = Shader.PropertyToID("_LowColor");
     private static readonly int HardEdgeLightColorID = Shader.PropertyToID("_RimColor");
 
-    private Renderer player;
+    [SerializeField] private new Renderer renderer;
     private PlayerMovement movement;
     private Coroutine damageFlashRoutine;
 
@@ -58,7 +58,6 @@ public class ChangeMat : NetworkBehaviour
 
     private void Awake()
     {
-        player = GetComponent<Renderer>();
         movement = GetComponent<PlayerMovement>();
     }
 
@@ -120,20 +119,20 @@ public class ChangeMat : NetworkBehaviour
 
     public void FlashDamaged()
     {
-        if (player == null || damaged == null) return;
+        if (renderer == null || damaged == null) return;
         if (damageFlashRoutine != null) StopCoroutine(damageFlashRoutine);
         damageFlashRoutine = StartCoroutine(DamageFlash());
     }
 
     private void ApplyBaseMaterial()
     {
-        if (player == null) return;
+        if (renderer == null) return;
         Material baseMaterial = IsOwner ? self : normal;
-        if (baseMaterial != null) player.sharedMaterial = baseMaterial;
+        if (baseMaterial != null) renderer.sharedMaterial = baseMaterial;
     }
 
     IEnumerator DamageFlash() {
-        player.sharedMaterial = damaged;
+        renderer.sharedMaterial = damaged;
         yield return new WaitForSeconds(damageFlashDuration);
         ApplyBaseMaterial();
         damageFlashRoutine = null;

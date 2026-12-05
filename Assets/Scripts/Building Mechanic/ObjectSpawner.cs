@@ -5,6 +5,7 @@ using UnityEngine;
 using FishNet;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using GameKit.Dependencies.Utilities;
 
 public class ObjectSpawner : NetworkBehaviour
 {
@@ -136,7 +137,11 @@ public class ObjectSpawner : NetworkBehaviour
 
         ReleaseCell(obj.transform.position, obj.tag, obj.transform.eulerAngles.y);
 
-        RpcBreakParticles(obj.transform.position, obj.transform.rotation);
+        BoxCollider buildBox = obj.GetComponent<BoxCollider>();
+        Vector3 meshBoundCenter = obj.transform.TransformPoint(buildBox.center);
+        Vector3 meshScale = Vector3.Scale(buildBox.size, obj.transform.lossyScale);
+
+        RpcBreakParticles(meshBoundCenter, obj.transform.rotation, meshScale);
 
         if (obj.TryGetComponent(out NetworkObject nob) && nob.IsSpawned)
             ServerManager.Despawn(obj);
@@ -147,10 +152,23 @@ public class ObjectSpawner : NetworkBehaviour
     }
 
     [ObserversRpc(RunLocally = true)]
-    private void RpcBreakParticles(Vector3 pos, Quaternion rot)
+    private void RpcBreakParticles(Vector3 pos, Quaternion rot, Vector3 scale)
     {
-        if (breakParticlesRef != null)
-            Instantiate(breakParticlesRef, pos, rot);
+        if (breakParticlesRef == null) return;
+        GameObject particles = Instantiate(breakParticlesRef, pos, rot);
+
+        foreach (ParticleSystem ps in particles.GetComponentsInChildren<ParticleSystem>())
+        {
+            ParticleSystem.ShapeModule shape = ps.shape;
+
+            if (!shape.enabled || (shape.shapeType != ParticleSystemShapeType.Box && shape.shapeType != ParticleSystemShapeType.BoxShell && shape.shapeType != ParticleSystemShapeType.BoxEdge)) continue;
+
+            ps.GetComponent<ParticleSystemRenderer>().alignment = ParticleSystemRenderSpace.View;
+            Vector3 psScale = ps.transform.lossyScale;
+            shape.rotation = (Quaternion.Inverse(ps.transform.rotation) * rot * Quaternion.Euler(new Vector3(0, 0, 0))).eulerAngles;
+            shape.scale = new Vector3(scale.x / psScale.x, scale.y / psScale.y, shape.scale.z / psScale.z);
+            //Debug.LogError($"Break particles paused: {ps.name} | Shape rotation: {shape.rotation} | Shape scale: {shape.scale}", ps);
+        }
     }
 
     private void Update()
