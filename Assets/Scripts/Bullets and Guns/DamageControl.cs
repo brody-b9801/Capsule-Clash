@@ -44,6 +44,7 @@ public class DamageControl : NetworkBehaviour
 
     [SerializeField] private int damage = 18;
     [SerializeField] private float maxSpawnProtectionTime = 15f;
+    [SerializeField] private ParticleSystem deathParticles;
 
     private Coroutine spawnProtectionFailsafe;
     private Coroutine teleportProtectionRoutine;
@@ -235,6 +236,7 @@ public class DamageControl : NetworkBehaviour
 
         if (died)
         {
+            Instantiate(deathParticles, transform.position, Quaternion.identity);
             PlayerMovement victimMovement = GetComponent<PlayerMovement>();
             if (victimMovement != null) victimMovement.Die();
         }

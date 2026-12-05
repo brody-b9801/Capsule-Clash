@@ -215,6 +215,11 @@ public class NetworkHudCanvases : MonoBehaviour
     {
         if (SteamManager.Initialized)
             LeaveLobby();
+        if (_networkManager != null)
+        {
+            _networkManager.ClientManager.StopConnection();
+            _networkManager.ServerManager.StopConnection(true);
+        }
     }
 
     private void OnDestroy()
