@@ -16,6 +16,8 @@ public class SoundManager : NetworkBehaviour
 
     public static SoundManager Local { get; private set; }
 
+    const string BossDimension = "Server";
+
     [SerializeField] SoundEntry[] sounds;
     [SerializeField] float maxRequestRate = 20f;
     [SerializeField] float maxRequestDistance = 10f;
@@ -61,30 +63,40 @@ public class SoundManager : NetworkBehaviour
     public void Play(int soundId, Vector3 position)
     {
         PlayLocal(soundId, position);
-        RequestSound(soundId, position);
+        string dimension = CurrentDimension();
+        if (dimension == null || dimension == BossDimension) return;
+        RequestSound(soundId, position, dimension);
     }
 
     [Server]
-    public void PlayFromServer(int soundId, Vector3 position)
+    public void PlayFromServer(int soundId, Vector3 position, string dimension)
     {
         if (!IsValidId(soundId)) return;
-        BroadcastSound(soundId, position, -1);
+        if (dimension == BossDimension) return;
+        BroadcastSound(soundId, position, dimension, -1);
     }
 
     [ServerRpc(RequireOwnership = false)]
-    void RequestSound(int soundId, Vector3 position, NetworkConnection conn = null)
+    void RequestSound(int soundId, Vector3 position, string dimension, NetworkConnection conn = null)
     {
         if (!IsValidId(soundId)) return;
+        if (string.IsNullOrEmpty(dimension) || dimension == BossDimension) return;
         if (!IsValidPosition(conn, position)) return;
         if (!ValidRequest(conn)) return;
-        BroadcastSound(soundId, position, conn.ClientId);
+        BroadcastSound(soundId, position, dimension, conn.ClientId);
     }
 
     [ObserversRpc]
-    void BroadcastSound(int soundId, Vector3 position, int senderClientId)
+    void BroadcastSound(int soundId, Vector3 position, string dimension, int senderClientId)
     {
         if (LocalConnection != null && LocalConnection.ClientId == senderClientId) return;
+        if (CurrentDimension() != dimension) return;
         PlayLocal(soundId, position);
+    }
+
+    static string CurrentDimension()
+    {
+        return PlayerMovement.Local != null ? PlayerMovement.Local.currDimension : null;
     }
 
     bool IsValidId(int soundId)
