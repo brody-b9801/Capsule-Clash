@@ -62,9 +62,13 @@ public class SoundManager : NetworkBehaviour
 
     public void Play(int soundId, Vector3 position)
     {
+        Play(soundId, position, CurrentDimension());
+    }
+
+    public void Play(int soundId, Vector3 position, string dimension)
+    {
         PlayLocal(soundId, position);
-        string dimension = CurrentDimension();
-        if (dimension == null || dimension == BossDimension) return;
+        if (string.IsNullOrEmpty(dimension) || dimension == BossDimension) return;
         RequestSound(soundId, position, dimension);
     }
 
