@@ -1,4 +1,4 @@
-# This .gitignore file should be placed at the root of your Unity project directory
+﻿# This .gitignore file should be placed at the root of your Unity project directory
 #
 # Get latest from https://github.com/github/gitignore/blob/main/Unity.gitignore
 #
@@ -104,3 +104,9 @@ FISHNET_MIGRATION.md
 
 # Local multiplayer TODO list
 /todo.md
+
+#Things I didn't make
+/Assets/Sounds/Licensed Sounds/
+/Assets/Sounds/Licensed Sounds.meta
+/Assets/Online Assets
+/Assets/Online Assets.meta
