@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using FishNet.Connection;
 using FishNet.Object;
@@ -7,22 +6,13 @@ using UnityEngine;
 
 public class SoundManager : NetworkBehaviour
 {
-    [Serializable]
-    public struct SoundEntry
-    {
-        public AudioClip clip;
-        [Range(0f, 1f)] public float volume;
-    }
-
     public static SoundManager Local { get; private set; }
 
     const string BossDimension = "Server";
 
-    [SerializeField] SoundEntry[] sounds;
+    [SerializeField] AudioClip[] sounds;
     [SerializeField] float maxRequestRate = 30f;
     [SerializeField] float maxRequestDistance = 15f;
-    [SerializeField, Range(0f, 1f)] float footstepVolume = 0.5f;
-    [SerializeField, Range(0f, 1f)] float jumpLandVolume = 1f;
 
     readonly Dictionary<NetworkConnection, Queue<float>> rateLimitMap = new Dictionary<NetworkConnection, Queue<float>>();
 
@@ -83,17 +73,17 @@ public class SoundManager : NetworkBehaviour
     [ContextMenu("Populate Sounds From SoundPlanning")]
     void PopulateSounds()
     {
-        SoundEntry[] entries = new SoundEntry[SoundId.Count];
-        void Set(int id, string path, float volume = 1f)
+        AudioClip[] entries = new AudioClip[SoundId.Count];
+        void Set(int id, string path)
         {
             AudioClip clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(path);
             if (clip == null) Debug.LogWarning($"SoundManager: missing clip at {path}");
-            entries[id] = new SoundEntry { clip = clip, volume = volume };
+            entries[id] = clip;
         }
-        void SetSurface(int start, string surface, float volume)
+        void SetSurface(int start, string surface)
         {
             for (int i = 0; i < SoundId.FootstepVariants; i++)
-                Set(start + i, $"{FootstepRoot}{surface} - {i + 1}).wav", volume);
+                Set(start + i, $"{FootstepRoot}{surface} - {i + 1}).wav");
         }
 
         Set(SoundId.ShotgunShot, WeaponRoot + "Shotgun/Gunshots/sfx_wpn_sgn_gunshot_01.wav");
@@ -127,14 +117,14 @@ public class SoundManager : NetworkBehaviour
         Set(SoundId.BuildDamaged, SfxRoot + "SFX_Wood Wall Build Damage.wav");
         Set(SoundId.BuildDamaged + 1, SfxRoot + "SFX_Wood Wall Hit.wav");
 
-        SetSurface(SoundId.FootstepSnow, "Snow", footstepVolume);
-        SetSurface(SoundId.FootstepSand, "Sand", footstepVolume);
-        SetSurface(SoundId.JumpSnow, "Snow", jumpLandVolume);
-        SetSurface(SoundId.JumpSand, "Sand", jumpLandVolume);
-        SetSurface(SoundId.JumpConcrete, "Concrete", jumpLandVolume);
-        SetSurface(SoundId.LandSnow, "Snow", jumpLandVolume);
-        SetSurface(SoundId.LandSand, "Sand", jumpLandVolume);
-        SetSurface(SoundId.LandConcrete, "Concrete", jumpLandVolume);
+        SetSurface(SoundId.FootstepSnow, "Snow");
+        SetSurface(SoundId.FootstepSand, "Sand");
+        SetSurface(SoundId.JumpSnow, "Snow");
+        SetSurface(SoundId.JumpSand, "Sand");
+        SetSurface(SoundId.JumpConcrete, "Concrete");
+        SetSurface(SoundId.LandSnow, "Snow");
+        SetSurface(SoundId.LandSand, "Sand");
+        SetSurface(SoundId.LandConcrete, "Concrete");
 
         UnityEditor.Undo.RecordObject(this, "Populate Sounds");
         sounds = entries;
@@ -174,8 +164,7 @@ public class SoundManager : NetworkBehaviour
     public void PlayLocal(int soundId, Vector3 position)
     {
         if (!IsValidId(soundId)) return;
-        SoundEntry entry = sounds[soundId];
-        AudioSource.PlayClipAtPoint(entry.clip, position, entry.volume);
+        AudioSource.PlayClipAtPoint(sounds[soundId], position, SoundId.VolumeOf(soundId));
     }
 
     public void Play(int soundId, Vector3 position)
@@ -223,7 +212,7 @@ public class SoundManager : NetworkBehaviour
 
     bool IsValidId(int soundId)
     {
-        return sounds != null && soundId >= 0 && soundId < sounds.Length && sounds[soundId].clip != null;
+        return sounds != null && soundId >= 0 && soundId < sounds.Length && sounds[soundId] != null;
     }
 
     bool IsValidPosition(NetworkConnection conn, Vector3 position)
