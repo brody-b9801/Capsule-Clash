@@ -21,8 +21,126 @@ public class SoundManager : NetworkBehaviour
     [SerializeField] SoundEntry[] sounds;
     [SerializeField] float maxRequestRate = 20f;
     [SerializeField] float maxRequestDistance = 10f;
+    [SerializeField, Range(0f, 1f)] float footstepVolume = 0.5f;
+    [SerializeField, Range(0f, 1f)] float jumpLandVolume = 1f;
 
     readonly Dictionary<NetworkConnection, Queue<float>> rateLimitMap = new Dictionary<NetworkConnection, Queue<float>>();
+
+    static int RandomFrom(int start, int count)
+    {
+        return start + UnityEngine.Random.Range(0, count);
+    }
+
+    public int GetRandomFootstepSnow() => RandomFrom(SoundId.FootstepSnow, SoundId.FootstepVariants);
+    public int GetRandomFootstepSand() => RandomFrom(SoundId.FootstepSand, SoundId.FootstepVariants);
+    public int GetRandomJumpSnow() => RandomFrom(SoundId.JumpSnow, SoundId.FootstepVariants);
+    public int GetRandomJumpSand() => RandomFrom(SoundId.JumpSand, SoundId.FootstepVariants);
+    public int GetRandomJumpConcrete() => RandomFrom(SoundId.JumpConcrete, SoundId.FootstepVariants);
+    public int GetRandomLandSnow() => RandomFrom(SoundId.LandSnow, SoundId.FootstepVariants);
+    public int GetRandomLandSand() => RandomFrom(SoundId.LandSand, SoundId.FootstepVariants);
+    public int GetRandomLandConcrete() => RandomFrom(SoundId.LandConcrete, SoundId.FootstepVariants);
+    public int GetRandomBuildPlaced() => RandomFrom(SoundId.BuildPlaced, SoundId.PairVariants);
+    public int GetRandomBuildFinished() => RandomFrom(SoundId.BuildFinished, SoundId.PairVariants);
+    public int GetRandomBuildDamaged() => RandomFrom(SoundId.BuildDamaged, SoundId.PairVariants);
+
+    public int GetRandomFootstep(string dimension)
+    {
+        switch (dimension)
+        {
+            case "Snow": return GetRandomFootstepSnow();
+            case "Desert": return GetRandomFootstepSand();
+            default: return -1;
+        }
+    }
+
+    public int GetRandomJump(string dimension)
+    {
+        switch (dimension)
+        {
+            case "Snow": return GetRandomJumpSnow();
+            case "Desert": return GetRandomJumpSand();
+            default: return GetRandomJumpConcrete();
+        }
+    }
+
+    public int GetRandomLand(string dimension)
+    {
+        switch (dimension)
+        {
+            case "Snow": return GetRandomLandSnow();
+            case "Desert": return GetRandomLandSand();
+            default: return GetRandomLandConcrete();
+        }
+    }
+
+#if UNITY_EDITOR
+    const string LicensedRoot = "Assets/Sounds/Licensed Sounds/";
+    const string WeaponRoot = LicensedRoot + "FreeWeaponSFX_v1.1/";
+    const string UiRoot = LicensedRoot + "JDSherbert - Ultimate UI SFX Pack (FREE)/Stereo/wav (HD)/JDSherbert - Ultimate UI SFX Pack - ";
+    const string SfxRoot = LicensedRoot + "SFX/";
+    const string FootstepRoot = LicensedRoot + "JDSherbert - Footstep Foley SFX Pack (FULL)/Mono/wav (HD)/JDSherbert - Footstep Foley SFX Pack - Footstep (";
+
+    [ContextMenu("Populate Sounds From SoundPlanning")]
+    void PopulateSounds()
+    {
+        SoundEntry[] entries = new SoundEntry[SoundId.Count];
+        void Set(int id, string path, float volume = 1f)
+        {
+            AudioClip clip = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (clip == null) Debug.LogWarning($"SoundManager: missing clip at {path}");
+            entries[id] = new SoundEntry { clip = clip, volume = volume };
+        }
+        void SetSurface(int start, string surface, float volume)
+        {
+            for (int i = 0; i < SoundId.FootstepVariants; i++)
+                Set(start + i, $"{FootstepRoot}{surface} - {i + 1}).wav", volume);
+        }
+
+        Set(SoundId.ShotgunShot, WeaponRoot + "Shotgun/Gunshots/sfx_wpn_sgn_gunshot_01.wav");
+        Set(SoundId.SniperShot, SfxRoot + "SFX_Assault Single Shot.wav");
+        Set(SoundId.ARShot, WeaponRoot + "AssaultRifle/Gunshots/sfx_wpn_ar_gunshot_01.wav");
+        Set(SoundId.GunDown, WeaponRoot + "Shotgun/Foley/sfx_wpn_sgn_foley_equip_02.wav");
+        Set(SoundId.GunUp, WeaponRoot + "Shotgun/Foley/sfx_wpn_sgn_foley_equip_01.wav");
+        Set(SoundId.BulletImpact, UiRoot + "Cancel - 2.wav");
+        Set(SoundId.MagRemove, WeaponRoot + "AssaultRifle/Reload/sfx_wpn_ar_reload_01_magOut.wav");
+        Set(SoundId.MagInsert, WeaponRoot + "AssaultRifle/Reload/sfx_wpn_ar_reload_03_magIn.wav");
+        Set(SoundId.CartridgeInsert, WeaponRoot + "Shotgun/Reload/sfx_wpn_sgn_reload_04_chambering.wav");
+        Set(SoundId.HitMarker, LicensedRoot + "hitmark.mp3");
+        Set(SoundId.Kill, LicensedRoot + "kill.ogg");
+        Set(SoundId.DryFire, LicensedRoot + "dryfire.mp3");
+        Set(SoundId.Dash, UiRoot + "Swipe - 2.wav");
+        Set(SoundId.BuildInProgress, SfxRoot + "SFX_Logs In Progress.wav");
+        Set(SoundId.BuildBroken, SfxRoot + "SFX_Wood Wall Build Destroyed.wav");
+        Set(SoundId.Heal, LicensedRoot + "852189__hotpin7__status-effecthealing.wav");
+        Set(SoundId.Death, LicensedRoot + "death.mp3");
+        Set(SoundId.Teleport, LicensedRoot + "150950__outroelison__teleport.mp3");
+        Set(SoundId.ButtonHover, UiRoot + "Swipe - 1.wav");
+        Set(SoundId.ButtonClick, LicensedRoot + "click.mp3");
+        Set(SoundId.MenuOpen, UiRoot + "Popup Open - 1.wav");
+        Set(SoundId.MenuClose, UiRoot + "Popup Close - 1.wav");
+        Set(SoundId.UpgradePurchased, LicensedRoot + "purchase.mp3");
+
+        Set(SoundId.BuildPlaced, SfxRoot + "SFX_Wood Wall Place Panel.wav");
+        Set(SoundId.BuildPlaced + 1, SfxRoot + "SFX_Wood Wall Spawn Panel.wav");
+        Set(SoundId.BuildFinished, SfxRoot + "SFX_Wood Wall Build Complete.wav");
+        Set(SoundId.BuildFinished + 1, SfxRoot + "SFX_placeLogAndFinish.wav");
+        Set(SoundId.BuildDamaged, SfxRoot + "SFX_Wood Wall Build Damage.wav");
+        Set(SoundId.BuildDamaged + 1, SfxRoot + "SFX_Wood Wall Hit.wav");
+
+        SetSurface(SoundId.FootstepSnow, "Snow", footstepVolume);
+        SetSurface(SoundId.FootstepSand, "Sand", footstepVolume);
+        SetSurface(SoundId.JumpSnow, "Snow", jumpLandVolume);
+        SetSurface(SoundId.JumpSand, "Sand", jumpLandVolume);
+        SetSurface(SoundId.JumpConcrete, "Concrete", jumpLandVolume);
+        SetSurface(SoundId.LandSnow, "Snow", jumpLandVolume);
+        SetSurface(SoundId.LandSand, "Sand", jumpLandVolume);
+        SetSurface(SoundId.LandConcrete, "Concrete", jumpLandVolume);
+
+        UnityEditor.Undo.RecordObject(this, "Populate Sounds");
+        sounds = entries;
+        UnityEditor.EditorUtility.SetDirty(this);
+    }
+#endif
 
     void Awake()
     {
