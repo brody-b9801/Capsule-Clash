@@ -19,8 +19,8 @@ public class SoundManager : NetworkBehaviour
     const string BossDimension = "Server";
 
     [SerializeField] SoundEntry[] sounds;
-    [SerializeField] float maxRequestRate = 20f;
-    [SerializeField] float maxRequestDistance = 10f;
+    [SerializeField] float maxRequestRate = 30f;
+    [SerializeField] float maxRequestDistance = 15f;
     [SerializeField, Range(0f, 1f)] float footstepVolume = 0.5f;
     [SerializeField, Range(0f, 1f)] float jumpLandVolume = 1f;
 
@@ -191,11 +191,11 @@ public class SoundManager : NetworkBehaviour
     }
 
     [Server]
-    public void PlayFromServer(int soundId, Vector3 position, string dimension)
+    public void PlayFromServer(int soundId, Vector3 position, string dimension, int excludeClientId = -1)
     {
         if (!IsValidId(soundId)) return;
-        if (dimension == BossDimension) return;
-        BroadcastSound(soundId, position, dimension, -1);
+        if (string.IsNullOrEmpty(dimension) || dimension == BossDimension) return;
+        BroadcastSound(soundId, position, dimension, excludeClientId);
     }
 
     [ServerRpc(RequireOwnership = false)]
