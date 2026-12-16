@@ -601,6 +601,7 @@ public class Shooting : NetworkBehaviour
         float totalTime = 1f;
         canChangeGun    = false;
         canShoot        = false;
+        if (SoundManager.Local != null) SoundManager.Local.Play(SoundId.GunDown, transform.position);
 
         while (time < totalTime / 2f)
         {
@@ -612,6 +613,7 @@ public class Shooting : NetworkBehaviour
 
         currentGun = newGun;
         if (PlayerMovement.Local != null) PlayerMovement.Local.ReplayAimLerp();
+        if (SoundManager.Local != null) SoundManager.Local.Play(SoundId.GunUp, transform.position);
 
         float muzzleZ;
         switch (currentGun)
