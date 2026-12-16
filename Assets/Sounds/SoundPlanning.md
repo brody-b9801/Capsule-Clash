@@ -15,7 +15,7 @@
     Cartridge insert (Shotgun, well use a function callback in the animation) -Assets/Sounds/Licensed Sounds/FreeWeaponSFX_v1.1/Shotgun/Reload/sfx_wpn_sgn_reload_04_chambering.wav
 * Hit marker (L) - hitmark.mp3
 * Kill sound effect (L) - kill.ogg
-* Dry fire (L) - Assets\Sounds\Licensed Sounds\dryfire.mp3
+* Dry fire (N) - Assets\Sounds\Licensed Sounds\dryfire.mp3
 
 ## Movement
 * Footsteps, varies by dimension (N)
