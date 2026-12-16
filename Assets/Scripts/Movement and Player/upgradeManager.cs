@@ -210,6 +210,7 @@ public class upgradeManager : NetworkBehaviour
         if (Input.GetKeyDown(KeyCode.T))
         {
             openingWindow = !openingWindow;
+            PlayMenuSound(openingWindow);
 
             if (upgradeToggleCoroutine != null)
                 StopCoroutine(upgradeToggleCoroutine);
@@ -219,6 +220,7 @@ public class upgradeManager : NetworkBehaviour
         if (Input.GetKeyDown(KeyCode.I))
         {
             openingWindowInv = !openingWindowInv;
+            PlayMenuSound(openingWindowInv);
 
             if (inventoryToggleCoroutine != null)
                 StopCoroutine(inventoryToggleCoroutine);
@@ -384,8 +386,23 @@ public class upgradeManager : NetworkBehaviour
                 reloadSpeedMultiplier.Value += upgradeFactor;
                 upgradePoints.Value -= (int)upgradeCost;
                 upgradesPurchased[8]++;
+            } else {
+                return;
             }
+            PlayUpgradeSound(Owner);
         }
+    }
+
+    [TargetRpc]
+    private void PlayUpgradeSound(NetworkConnection conn)
+    {
+        if (SoundManager.Local != null) SoundManager.Local.PlayLocal(SoundId.UpgradePurchased, transform.position);
+    }
+
+    private void PlayMenuSound(bool opening)
+    {
+        if (SoundManager.Local == null || Camera.main == null) return;
+        SoundManager.Local.PlayLocal(opening ? SoundId.MenuOpen : SoundId.MenuClose, Camera.main.transform.position);
     }
 
     private bool SufficientPoints() => upgradePoints.Value >= upgradeCost;
