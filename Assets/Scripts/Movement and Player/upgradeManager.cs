@@ -402,7 +402,7 @@ public class upgradeManager : NetworkBehaviour
     private void PlayMenuSound(bool opening)
     {
         if (SoundManager.Local == null || Camera.main == null) return;
-        SoundManager.Local.PlayLocal(opening ? SoundId.MenuOpen : SoundId.MenuClose, Camera.main.transform.position);
+        SoundManager.Local.PlayUi(opening ? SoundId.MenuOpen : SoundId.MenuClose);
     }
 
     private bool SufficientPoints() => upgradePoints.Value >= upgradeCost;
