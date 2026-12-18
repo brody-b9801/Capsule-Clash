@@ -670,7 +670,7 @@ public class NetworkHudCanvases : MonoBehaviour
     {
         Debug.Log("Lost connection to Steam, leaving the lobby.");
         WriteDisconnectReport("Lost connection to Steam");
-        OnClick_Client_Stop();
+        StopClient();
         MenuHandler.ShowDisconnect("Lost connection to Steam,\ncheck your internet");
     }
 
@@ -757,6 +757,16 @@ public class NetworkHudCanvases : MonoBehaviour
     }
 
     public void OnClick_Client_Stop()
+    {
+        if (_networkManager == null)
+            return;
+
+        if (SoundManager.Local != null)
+            SoundManager.Local.PlayUi(SoundId.MenuClose);
+        StopClient();
+    }
+
+    private void StopClient()
     {
         if (_networkManager == null)
             return;

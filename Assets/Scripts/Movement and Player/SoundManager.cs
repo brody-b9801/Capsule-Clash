@@ -167,6 +167,16 @@ public class SoundManager : NetworkBehaviour
         AudioSource.PlayClipAtPoint(sounds[soundId], position, SoundId.VolumeOf(soundId));
     }
 
+    public void PlayUi(int soundId)
+    {
+        if (!IsValidId(soundId)) return;
+        AudioClip clip = sounds[soundId];
+        AudioSource source = new GameObject("UiSound").AddComponent<AudioSource>();
+        source.spatialBlend = 0f;
+        source.PlayOneShot(clip, SoundId.VolumeOf(soundId));
+        Destroy(source.gameObject, clip.length);
+    }
+
     public void Play(int soundId, Vector3 position)
     {
         Play(soundId, position, CurrentDimension());
