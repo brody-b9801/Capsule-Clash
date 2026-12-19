@@ -23,6 +23,7 @@ public class SoundManager : NetworkBehaviour
 
     public int GetRandomFootstepSnow() => RandomFrom(SoundId.FootstepSnow, SoundId.FootstepVariants);
     public int GetRandomFootstepSand() => RandomFrom(SoundId.FootstepSand, SoundId.FootstepVariants);
+    public int GetRandomFootstepConcrete() => RandomFrom(SoundId.FootstepConcrete, SoundId.FootstepVariants);
     public int GetRandomJumpSnow() => RandomFrom(SoundId.JumpSnow, SoundId.FootstepVariants);
     public int GetRandomJumpSand() => RandomFrom(SoundId.JumpSand, SoundId.FootstepVariants);
     public int GetRandomJumpConcrete() => RandomFrom(SoundId.JumpConcrete, SoundId.FootstepVariants);
@@ -119,6 +120,7 @@ public class SoundManager : NetworkBehaviour
 
         SetSurface(SoundId.FootstepSnow, "Snow");
         SetSurface(SoundId.FootstepSand, "Sand");
+        SetSurface(SoundId.FootstepConcrete, "Concrete");
         SetSurface(SoundId.JumpSnow, "Snow");
         SetSurface(SoundId.JumpSand, "Sand");
         SetSurface(SoundId.JumpConcrete, "Concrete");
