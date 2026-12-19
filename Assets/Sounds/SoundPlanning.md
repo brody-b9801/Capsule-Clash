@@ -21,7 +21,7 @@
 * Footsteps, varies by dimension (N)
     Snow (Snow) - Snow (Snow) - Assets/Sounds/Licensed Sounds/JDSherbert - Footstep Foley SFX Pack (FULL)/Mono/wav (HD)/JDSherbert - Footstep Foley SFX Pack - Footstep ([Pick a random sound from Snow - 1 to Snow - 10]).wav
     Sand (Desert) - Assets/Sounds/Licensed Sounds/JDSherbert - Footstep Foley SFX Pack (FULL)/Mono/wav (HD)/JDSherbert - Footstep Foley SFX Pack - Footstep (Sand - 10).wav
-    Everything else (Space, Maze, Server) - 
+    Everything else (Space, Maze, Server) - Assets/Sounds/Licensed Sounds/JDSherbert - Footstep Foley SFX Pack (FULL)/Mono/wav (HD)/JDSherbert - Footstep Foley SFX Pack - Footstep ([Pick a random sound from Concrete - 1 to Concrete - 10]).wav
 * Jump (N)
     Snow (Snow) - Assets/Sounds/Licensed Sounds/JDSherbert - Footstep Foley SFX Pack (FULL)/Mono/wav (HD)/JDSherbert - Footstep Foley SFX Pack - Footstep ([Pick a random sound from Snow - 1 to Snow - 10]).wav but louder
     Sand (Desert) - Assets/Sounds/Licensed Sounds/JDSherbert - Footstep Foley SFX Pack (FULL)/Mono/wav (HD)/JDSherbert - Footstep Foley SFX Pack - Footstep ([Pick a random sound from Sand - 1 to Sand - 10]).wav but louder

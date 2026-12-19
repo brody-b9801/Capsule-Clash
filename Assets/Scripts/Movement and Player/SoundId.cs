@@ -63,7 +63,8 @@ public static class SoundId
 
     public static readonly Sound FootstepSnow = S(BuildDamaged + PairVariants, 0.5f, FootstepVariants);
     public static readonly Sound FootstepSand = S(FootstepSnow + FootstepVariants, 0.5f, FootstepVariants);
-    public static readonly Sound JumpSnow = S(FootstepSand + FootstepVariants, 1f, FootstepVariants);
+    public static readonly Sound FootstepConcrete = S(FootstepSand + FootstepVariants, 0.5f, FootstepVariants);
+    public static readonly Sound JumpSnow = S(FootstepConcrete + FootstepVariants, 1f, FootstepVariants);
     public static readonly Sound JumpSand = S(JumpSnow + FootstepVariants, 1f, FootstepVariants);
     public static readonly Sound JumpConcrete = S(JumpSand + FootstepVariants, 1f, FootstepVariants);
     public static readonly Sound LandSnow = S(JumpConcrete + FootstepVariants, 1f, FootstepVariants);
