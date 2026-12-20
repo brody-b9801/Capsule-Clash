@@ -143,8 +143,17 @@ public class BulletManager : NetworkBehaviour
                     SetDamageCross(bulletData.shooter.Owner);
             }
             impactPrefabInstance(hit.point, hit.normal);
+            PlayImpactSound(bulletData.shooter, hit.point);
             bulletData.hitPrev = true;
         }
+    }
+
+    private void PlayImpactSound(NetworkObject shooter, Vector3 position)
+    {
+        if (shooter == null || SoundManager.Local == null) return;
+        PlayerMovement movement = shooter.GetComponent<PlayerMovement>();
+        if (movement == null) return;
+        SoundManager.Local.PlayFromServer(SoundId.BulletImpact, position, movement.currDimension);
     }
 
     private void DestroyBullet(int index, BulletData bullet)
