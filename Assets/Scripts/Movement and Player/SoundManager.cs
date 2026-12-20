@@ -137,6 +137,9 @@ public class SoundManager : NetworkBehaviour
     void Awake()
     {
         if (Local == null) Local = this;
+        if (sounds == null) return;
+        foreach (AudioClip clip in sounds)
+            if (clip != null) clip.LoadAudioData();
     }
 
     void OnDestroy()
@@ -174,6 +177,7 @@ public class SoundManager : NetworkBehaviour
         if (!IsValidId(soundId)) return;
         AudioClip clip = sounds[soundId];
         AudioSource source = new GameObject("UiSound").AddComponent<AudioSource>();
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(source.gameObject, gameObject.scene);
         source.spatialBlend = 0f;
         source.PlayOneShot(clip, SoundId.VolumeOf(soundId));
         Destroy(source.gameObject, clip.length);

@@ -743,6 +743,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         SetMatchCondition(!inCombatScene);
         if (destination == bossArrival) FaceDirection(bossArrival.eulerAngles.y);
         if (firstSpawn) StartCoroutine(PlaySpawnTeleportAnimation());
+        else if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Teleport);
     }
 
     private IEnumerator PlaySpawnTeleportAnimation() {
@@ -755,6 +756,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         }
         RetroDither.isTeleporting = true;
         HealthController.tpAnim = true;
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Teleport);
     }
 
     private void ResolveSceneReferences(System.Func<string, GameObject> find) {
@@ -1300,6 +1302,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     private void HandleDashing(MoveInput input, ref ServerOutput result) {
         if (input.Space && canDash.Value && result.dashNum > 0 && !result.isGrounded) {
             HealthController.noFDAnim = true;
+            if (IsOwner && !_simReplaying && SoundManager.Local != null)
+                SoundManager.Local.Play(SoundId.Dash, transform.position);
             result.dashNum--;
             Vector3 lookForward = Quaternion.Euler(input.Pitch, input.Yaw, 0f) * Vector3.forward;
             result.dashVector = Vector3.Project(result.dashVector, lookForward * dashForce)
@@ -1605,6 +1609,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
     public void Die() {
         if (!IsOwner || dead) return;
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Death);
         simState.controllerEnabled = false;
         simState.dead = true;
         ServerSetDead();
@@ -1675,6 +1680,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             Local.StartCoroutine(Local.serverController.StartFirstKillScene());
 
         Local.killCount++;
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Kill);
         HealthController.healAnim = true;
         SaveSystem.SavePlayerData();
     }
@@ -1688,6 +1694,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     private void HandleTeleportation(Transform destination, DimensionInfo target, float heightOffset = 3f) {
+        Vector3 departure = transform.position;
+        string departureDimension = simState.currDimension;
         characterController.enabled = false;
         SetActiveDimension(target);
         if (global::SceneManager.Instance.InCombatScene && combatSceneLight != null)
@@ -1703,7 +1711,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
         simState.currDimension = target.name;
         simState.currDimension = target.name;
-        TeleportServer(simState.position, target.name);
+        TeleportServer(simState.position, target.name, departure, departureDimension);
         playerCamera.farClipPlane = target.farClip;
         if (target.skybox != null) {
             RenderSettings.skybox = target.skybox;
@@ -1729,8 +1737,13 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     [ServerRpc]
-    private void TeleportServer(Vector3 position, string dimensionName)
+    private void TeleportServer(Vector3 position, string dimensionName, Vector3 departure, string departureDimension)
     {
+        if (SoundManager.Local != null)
+        {
+            SoundManager.Local.PlayFromServer(SoundId.Teleport, departure, departureDimension, Owner.ClientId);
+            SoundManager.Local.PlayFromServer(SoundId.Teleport, position, dimensionName, Owner.ClientId);
+        }
         characterController.enabled = false;
         transform.position = position;
         characterController.enabled = true;
@@ -1948,6 +1961,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         }
         healParticles.healing = false;
         if (DamageControl.Local != null) DamageControl.Local.ServerHeal();
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Heal);
         HealthController.healAnim = true;
     }
 
