@@ -18,6 +18,7 @@ public class walkingShake : MonoBehaviour
 
     private Vector3 originalPosition;
     public static float newY;
+    private float newYPrev;
     public static float newX;
 
     private bool lerpingY = false;
@@ -33,6 +34,8 @@ public class walkingShake : MonoBehaviour
     private float groundedTime = 0f;
     private const float groundedThreshold = 0.05f;
     private Coroutine lerpZeroXRoutine;
+    private bool newYDecreasing = false;
+    private bool newYDecreasingPrev = false;
 
     void Start()
     {
@@ -42,9 +45,15 @@ public class walkingShake : MonoBehaviour
         frequency = walkFrequency;
     }
 
+    void LateUpdate()
+    {
+        newYPrev = newY;
+    }
+
     void Update()
     {
         if (PlayerMovement.Local == null) return;
+        Debug.Log($"rampedUp: {rampedUp} | newY: {newY}");
 
         walkFrequency = Mathf.Max(walkFrequency, 0.01f);
         sprintFrequency = Mathf.Max(sprintFrequency, 0.01f);
@@ -140,6 +149,17 @@ public class walkingShake : MonoBehaviour
             if (!lerpingX && !rampingUp && !lerpComplete)
                 lerpZeroXRoutine = StartCoroutine(lerpZeroX());
         }
+        FootstepSoundCheck();
+    }
+
+    private void FootstepSoundCheck()
+    {
+        newYDecreasing = newY - newYPrev < 0;
+        if (!newYDecreasing && newYDecreasingPrev && rampedUp)
+        {
+            SoundManager.Local.PlayFootstep(transform.position);
+        } 
+        newYDecreasingPrev = newYDecreasing;
     }
 
     IEnumerator rampUp()
