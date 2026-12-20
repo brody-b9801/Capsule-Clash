@@ -188,6 +188,21 @@ public class SoundManager : NetworkBehaviour
         Play(soundId, position, CurrentDimension());
     }
 
+    public void PlayFootstep(Vector3 position)
+    {
+        if (PlayerMovement.Local.onSand())
+        {
+            Play(GetRandomFootstepSand(), position);
+        } else if (PlayerMovement.Local.onIce())
+        {
+            Play(GetRandomFootstepSnow(), position);
+        } else
+        {
+            Play(GetRandomFootstepConcrete(), position);
+
+        }
+    }
+
     public void Play(int soundId, Vector3 position, string dimension)
     {
         PlayLocal(soundId, position);

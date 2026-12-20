@@ -161,6 +161,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     public int hitCount = 0;
     public GameObject respawnScreen;
     public bool dead => simState.dead;
+    public bool onSand() => simState.onSand;
+    public bool onIce() => simState.onIce;
     private bool unstuckFail = false;
     private float lastGroundedHeight;
     private float sideTilt;
@@ -983,6 +985,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         public bool groundedPrev;
         public bool isGrounded;
         public bool onIce;
+        public bool onSand;
         public Vector3 floorNormal;
         public bool sprintingPrev;
         public bool sprintInputPrev;
@@ -1094,6 +1097,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         result.groundedPrev = result.isGrounded;
         result.sprintingPrev = result.isSprinting;
         result.onIce = false;
+        result.onSand = false;
 
 
         var groundedPair = isGround();
@@ -1273,6 +1277,7 @@ public class PlayerMovement : TickNetworkBehaviour {
                     }
                 }
                 if (_hitNames.Contains("Sand") && noStep) result.stepOffset = 0;
+                result.onSand = floorCollider != null && floorCollider.name.StartsWith("Sand");
             } else if (simState.currDimension == "Ice") {
                 bool onBuild = floorCollider != null
                     && (floorCollider.CompareTag("Ramp") || floorCollider.CompareTag("Floor") || floorCollider.CompareTag("Wall"));
