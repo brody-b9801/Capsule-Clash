@@ -8,6 +8,7 @@ public class walkingShake : MonoBehaviour
     public float sprintFrequency = 4.33333f;
     public float aimAmplitude = 0.03f;
     public float aimFrequency = 2f;
+    public float shootAmplitude = 0.01f;
 
     public static float newY;
     public static float newX;
@@ -22,6 +23,7 @@ public class walkingShake : MonoBehaviour
     private const float EaseOutLength = 0.5f;
     private const float BlendLength = 0.5f;
     private const float TravellingThreshold = 0.5f;
+    private const float AmplitudeChangeSpeed = 0.6f;
 
     private ShakeState state = ShakeState.Resting;
     private float amplitude;
@@ -91,25 +93,22 @@ public class walkingShake : MonoBehaviour
 
     private void UpdateGait(PlayerMovement player)
     {
-        if (player.isSprinting && !CameraZoom.isAiming && amplitude != sprintAmplitude)
+        float targetAmplitude = walkAmplitude;
+        frequency = walkFrequency;
+
+        if (CameraZoom.isAiming)
         {
-            amplitude = sprintAmplitude;
-            frequency = sprintFrequency;
-        }
-        else if (!player.isSprinting && !CameraZoom.isAiming && amplitude != walkAmplitude)
-        {
-            amplitude = walkAmplitude;
-            frequency = walkFrequency;
-        }
-        else if (CameraZoom.isAiming && !Shaker.shooting && amplitude != aimAmplitude)
-        {
-            amplitude = aimAmplitude;
+            targetAmplitude = aimAmplitude;
             frequency = aimFrequency;
         }
-        else if (Shaker.shooting)
+        else if (player.isSprinting)
         {
-            amplitude = 0f;
+            targetAmplitude = sprintAmplitude;
+            frequency = sprintFrequency;
         }
+
+        if (Shaker.shooting) targetAmplitude = Mathf.Min(shootAmplitude, targetAmplitude);
+        amplitude = Mathf.MoveTowards(amplitude, targetAmplitude, AmplitudeChangeSpeed * Time.deltaTime);
     }
 
     private void StartWalking()
@@ -189,7 +188,6 @@ public class walkingShake : MonoBehaviour
     private void PlayStep(float volumeMultiplier)
     {
         if (stepsSinceFootstep < MinStepSpacing || SoundManager.Local == null) return;
-        if (Shaker.shooting && !firstStep) return;
         stepsSinceFootstep = 0f;
         SoundManager.Local.PlayFootstep(transform.position, volumeMultiplier);
     }
