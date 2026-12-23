@@ -172,6 +172,12 @@ public class SoundManager : NetworkBehaviour
         AudioSource.PlayClipAtPoint(sounds[soundId], position, SoundId.VolumeOf(soundId));
     }
 
+    public void PlayLocal(int soundId, Vector3 position, float volumeMultiplier)
+    {
+        if (!IsValidId(soundId) || !IsValidFootstepVolume(soundId, volumeMultiplier)) return;
+        AudioSource.PlayClipAtPoint(sounds[soundId], position, SoundId.VolumeOf(soundId) * volumeMultiplier);
+    }
+
     public void PlayUi(int soundId)
     {
         if (!IsValidId(soundId)) return;
@@ -188,18 +194,22 @@ public class SoundManager : NetworkBehaviour
         Play(soundId, position, CurrentDimension());
     }
 
-    public void PlayFootstep(Vector3 position)
+    public void Play(int soundId, Vector3 position, float volumeMultiplier)
+    {
+        Play(soundId, position, CurrentDimension(), volumeMultiplier);
+    }
+
+    public void PlayFootstep(Vector3 position, float volumeMultiplier)
     {
         if (PlayerMovement.Local.onSand())
         {
-            Play(GetRandomFootstepSand(), position);
+            Play(GetRandomFootstepSand(), position, volumeMultiplier);
         } else if (PlayerMovement.Local.onIce())
         {
-            Play(GetRandomFootstepSnow(), position);
+            Play(GetRandomFootstepSnow(), position, volumeMultiplier);
         } else
         {
-            Play(GetRandomFootstepConcrete(), position);
-
+            Play(GetRandomFootstepConcrete(), position, volumeMultiplier);
         }
     }
 
@@ -208,6 +218,14 @@ public class SoundManager : NetworkBehaviour
         PlayLocal(soundId, position);
         if (string.IsNullOrEmpty(dimension) || dimension == BossDimension) return;
         RequestSound(soundId, position, dimension);
+    }
+
+    public void Play(int soundId, Vector3 position, string dimension, float volumeMultiplier)
+    {
+        if (!IsValidFootstepVolume(soundId, volumeMultiplier)) return;
+        PlayLocal(soundId, position, volumeMultiplier);
+        if (string.IsNullOrEmpty(dimension) || dimension == BossDimension) return;
+        RequestSound(soundId, position, dimension, volumeMultiplier);
     }
 
     [Server]
@@ -228,12 +246,33 @@ public class SoundManager : NetworkBehaviour
         BroadcastSound(soundId, position, dimension, conn.ClientId);
     }
 
+    [ServerRpc(RequireOwnership = false)]
+    void RequestSound(int soundId, Vector3 position, string dimension, float volumeMultiplier, NetworkConnection conn = null)
+    {
+        if (!IsValidId(soundId) || !IsValidFootstepVolume(soundId, volumeMultiplier)) return;
+        if (string.IsNullOrEmpty(dimension) || dimension == BossDimension) return;
+        if (!IsValidPosition(conn, position)) return;
+        if (!ValidRequest(conn)) return;
+        BroadcastSound(soundId, position, dimension, conn.ClientId, volumeMultiplier);
+    }
+
     [ObserversRpc]
-    void BroadcastSound(int soundId, Vector3 position, string dimension, int senderClientId)
+    void BroadcastSound(int soundId, Vector3 position, string dimension, int senderClientId, float volumeMultiplier = 1f)
     {
         if (LocalConnection != null && LocalConnection.ClientId == senderClientId) return;
         if (CurrentDimension() != dimension) return;
-        PlayLocal(soundId, position);
+        if (volumeMultiplier == 1f) PlayLocal(soundId, position);
+        else PlayLocal(soundId, position, volumeMultiplier);
+    }
+
+    static bool IsFootstep(int soundId)
+    {
+        return soundId >= SoundId.FootstepSnow && soundId < SoundId.FootstepConcrete + SoundId.FootstepVariants;
+    }
+
+    static bool IsValidFootstepVolume(int soundId, float volumeMultiplier)
+    {
+        return IsFootstep(soundId) && volumeMultiplier >= 0f && volumeMultiplier <= 1f;
     }
 
     static string CurrentDimension()

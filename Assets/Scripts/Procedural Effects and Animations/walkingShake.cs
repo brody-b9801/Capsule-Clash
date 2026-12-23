@@ -36,6 +36,7 @@ public class walkingShake : MonoBehaviour
     private Coroutine lerpZeroXRoutine;
     private bool newYDecreasing = false;
     private bool newYDecreasingPrev = false;
+    private float lastFootstepTime = -1f;
 
     void Start()
     {
@@ -45,15 +46,9 @@ public class walkingShake : MonoBehaviour
         frequency = walkFrequency;
     }
 
-    void LateUpdate()
-    {
-        newYPrev = newY;
-    }
-
     void Update()
     {
         if (PlayerMovement.Local == null) return;
-        Debug.Log($"rampedUp: {rampedUp} | newY: {newY}");
 
         walkFrequency = Mathf.Max(walkFrequency, 0.01f);
         sprintFrequency = Mathf.Max(sprintFrequency, 0.01f);
@@ -154,10 +149,14 @@ public class walkingShake : MonoBehaviour
 
     private void FootstepSoundCheck()
     {
-        newYDecreasing = newY - newYPrev < 0;
-        if (!newYDecreasing && newYDecreasingPrev && rampedUp)
+        if (newY == newYPrev) return;
+        newYDecreasing = newY < newYPrev;
+        newYPrev = newY;
+        float maxRampUpTime = 1f / Mathf.Max(finalFrequency, 0.01f);
+        if (newYDecreasing != newYDecreasingPrev && !lerpingX && GunThingAnim.gunMoving && GunThingAnim.movingState && Time.time - lastFootstepTime >= maxRampUpTime * 0.5f)
         {
-            SoundManager.Local.PlayFootstep(transform.position);
+            lastFootstepTime = Time.time;
+            SoundManager.Local.PlayFootstep(transform.position, Mathf.Clamp01(rampUpTime / maxRampUpTime));
         } 
         newYDecreasingPrev = newYDecreasing;
     }
@@ -167,6 +166,8 @@ public class walkingShake : MonoBehaviour
         float newXRef = 0f;
         rampingUp = true;
         rampUpTime = 0f;
+        newYDecreasing = false;
+        newYDecreasingPrev = false;
 
         float targetSign = Mathf.Sign(Mathf.Cos(time * finalFrequency * Mathf.PI) * finalAmplitude);
         float safeFrequency = Mathf.Max(finalFrequency, 0.01f);
