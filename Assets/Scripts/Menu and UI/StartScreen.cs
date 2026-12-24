@@ -86,13 +86,20 @@ public class StartScreen : MonoBehaviour
         UnityEngine.SceneManagement.SceneManager.LoadScene("mainScene", LoadSceneMode.Single);
     }
 
+    private static void PlayMenuSound(int soundId)
+    {
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(soundId);
+    }
+
     public void OpenCredits() 
     {
+        PlayMenuSound(SoundId.MenuOpen);
         credits.SetActive(true);
     }
 
     public void CloseCredits() 
     {
+        PlayMenuSound(SoundId.MenuClose);
         credits.SetActive(false);
     }
 
