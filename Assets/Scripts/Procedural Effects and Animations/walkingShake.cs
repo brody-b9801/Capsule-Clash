@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class walkingShake : MonoBehaviour
@@ -8,187 +10,275 @@ public class walkingShake : MonoBehaviour
     public float sprintFrequency = 4.33333f;
     public float aimAmplitude = 0.03f;
     public float aimFrequency = 2f;
-    public float shootAmplitude = 0.01f;
 
+    private float amplitude;
+    private float frequency;
+    private float finalAmplitude;
+    private float finalFrequency;
+
+    private Vector3 originalPosition;
     public static float newY;
     public static float newX;
 
-    private enum ShakeState { Resting, Walking, Stopping }
+    private bool lerpingY = false;
+    private bool lerpingX = false;
+    private float time;
+    private bool rampedUp = false;
+    private bool rampingUp = false;
+    private float rampUpTime;
+    private bool lerpComplete = true;
+    private bool walkStarted = false;
+    private float xPrev;
 
-    private const float GroundedThreshold = 0.05f;
-    private const float StepPoint = 0.5f;
-    private const float FirstStepHeight = 0.666666f;
-    private const float FirstStepVolume = 0.5f;
+    private float groundedTime = 0f;
+    private const float groundedThreshold = 0.05f;
+    private Coroutine lerpZeroXRoutine;
     private const float MinStepSpacing = 0.75f;
-    private const float EaseOutLength = 0.5f;
-    private const float BlendLength = 0.5f;
-    private const float TravellingThreshold = 0.5f;
-    private const float AmplitudeChangeSpeed = 0.6f;
-
-    private ShakeState state = ShakeState.Resting;
-    private float amplitude;
-    private float frequency;
-    private float size;
-    private float phase;
-    private bool firstStep = true;
-    private float groundedTime;
     private float stepsSinceFootstep = 1f;
-
-    private Vector2 pose;
-    private Vector2 blendOffset;
-    private float blendElapsed;
-
-    private Vector2 stopPose;
-    private float stopSize;
-    private float stopElapsed;
-    private float stopLength;
-    private bool finishingStep;
-    private float lastSide = 1f;
-
-    private bool keepRhythm;
-    private bool owesStep;
+    private int stepIndex;
+    private bool wasWalking = false;
+    private bool rampStepPlayed = false;
+    private const float ResumeBlendLength = 0.5f;
+    private float resumeBlend = 1f;
+    private Vector2 resumeOffset;
 
     void Start()
     {
+        originalPosition = transform.localPosition;
+        time = 0f;
         amplitude = walkAmplitude;
         frequency = walkFrequency;
     }
 
     void Update()
     {
-        PlayerMovement player = PlayerMovement.Local;
-        if (player == null) return;
+        if (PlayerMovement.Local == null) return;
 
-        UpdateGait(player);
+        walkFrequency = Mathf.Max(walkFrequency, 0.01f);
+        sprintFrequency = Mathf.Max(sprintFrequency, 0.01f);
+        aimFrequency = Mathf.Max(aimFrequency, 0.01f);
 
-        float speedUpgrade = player.Upgrades.speedMultiplier.Value - 1f;
-        float speed = PlayerMovement.percentAccelerated > 0f ? PlayerMovement.percentAccelerated : 0f;
-        size = amplitude * (1f + speedUpgrade * 0.05f) * speed;
-        float stepDelta = Mathf.Max(frequency * (1f + speedUpgrade * 0.1f), 0.01f) * Time.deltaTime;
+        float oldFreq = frequency;
 
-        groundedTime = player.isGrounded ? groundedTime + Time.deltaTime : 0f;
-        bool moving = GunThingAnim.movingState && groundedTime >= GroundedThreshold;
-        bool travelling = player.isGrounded && speed >= TravellingThreshold;
+        float amplitudeUpgrade = 1f + ((PlayerMovement.Local.Upgrades.speedMultiplier.Value - 1f) * 0.05f);
+        float frequencyUpgrade = 1f + ((PlayerMovement.Local.Upgrades.speedMultiplier.Value - 1f) * 0.1f);
 
-        if (moving && state != ShakeState.Walking) StartWalking();
-        else if (!moving && state == ShakeState.Walking) StartStopping(player.isGrounded);
-
-        if (state != ShakeState.Walking && !travelling) keepRhythm = false;
-
-        stepsSinceFootstep += stepDelta;
-        blendElapsed += stepDelta;
-        stopElapsed += stepDelta;
-        if (state != ShakeState.Resting || keepRhythm) AdvancePhase(stepDelta, player.isGrounded, travelling);
-
-        if (state == ShakeState.Stopping && stopElapsed >= stopLength)
+        if (PlayerMovement.Local.isSprinting && !CameraZoom.isAiming && amplitude != sprintAmplitude)
         {
-            state = ShakeState.Resting;
-            blendOffset = Vector2.zero;
-        }
-
-        pose = TargetPose() + blendOffset * (1f - Mathf.SmoothStep(0f, 1f, blendElapsed / BlendLength));
-        newX = pose.x;
-        newY = pose.y;
-    }
-
-    private void UpdateGait(PlayerMovement player)
-    {
-        float targetAmplitude = walkAmplitude;
-        frequency = walkFrequency;
-
-        if (CameraZoom.isAiming)
-        {
-            targetAmplitude = aimAmplitude;
-            frequency = aimFrequency;
-        }
-        else if (player.isSprinting)
-        {
-            targetAmplitude = sprintAmplitude;
+            amplitude = sprintAmplitude;
             frequency = sprintFrequency;
+            time = time * oldFreq / sprintFrequency;
+            rampUpTime = rampUpTime * walkFrequency / sprintFrequency;
+        }
+        else if (!PlayerMovement.Local.isSprinting && amplitude != walkAmplitude && !CameraZoom.isAiming)
+        {
+            amplitude = walkAmplitude;
+            frequency = walkFrequency;
+            time = time * oldFreq / walkFrequency;        
+            rampUpTime = rampUpTime * sprintFrequency / walkFrequency;
+        }
+        else if (CameraZoom.isAiming && amplitude != aimAmplitude && !Shaker.shooting) 
+        {
+            amplitude = aimAmplitude;
+            frequency = aimFrequency;
+            time = time * oldFreq / aimFrequency;
+            rampUpTime = rampUpTime * oldFreq / aimFrequency;
+        }
+        else if (Shaker.shooting) 
+        {
+            amplitude = 0f;
         }
 
-        if (Shaker.shooting) targetAmplitude = Mathf.Min(shootAmplitude, targetAmplitude);
-        amplitude = Mathf.MoveTowards(amplitude, targetAmplitude, AmplitudeChangeSpeed * Time.deltaTime);
-    }
+        finalAmplitude = amplitude * amplitudeUpgrade * PlayerMovement.percentAccelerated;
+        finalFrequency = frequency * frequencyUpgrade;
 
-    private void StartWalking()
-    {
-        if (state == ShakeState.Resting)
+        if (PlayerMovement.Local.isGrounded)
+            groundedTime += Time.deltaTime;
+        else
+            groundedTime = 0f;
+
+        if (groundedTime >= groundedThreshold)
         {
-            if (keepRhythm)
+            if (GunThingAnim.gunMoving && GunThingAnim.movingState)
             {
-                if (owesStep) PlayStep(1f);
+                if (lerpingX)
+                {
+                    if (lerpZeroXRoutine != null)
+                        StopCoroutine(lerpZeroXRoutine);
+                    lerpZeroXRoutine = null;
+                    lerpingX = false;
+
+                    rampedUp = true;
+                    rampingUp = false;
+
+                    float resumeFrequency = Mathf.Max(finalFrequency, 0.01f);
+                    float resumeAmplitude = Mathf.Max(Mathf.Abs(finalAmplitude), 0.0001f);
+                    float phase = Mathf.Acos(Mathf.Clamp(newX / resumeAmplitude, -1f, 1f));
+
+                    if (newY < 0f)
+                        phase = (2f * Mathf.PI) - phase;
+
+                    time = phase / (resumeFrequency * Mathf.PI);
+
+                    resumeOffset = new Vector2(newX - Mathf.Cos(phase) * finalAmplitude, newY - Mathf.Sin(phase) * finalAmplitude);
+                    resumeBlend = 0f;
+                    PlayStep(1f / resumeFrequency);
+                }
+
+                lerpComplete = false;
+
+                if (!rampedUp && !rampingUp)
+                {
+                    StartCoroutine(rampUp());
+                }
+                else if (rampedUp)
+                {
+                    xPrev = newX;
+                    walkStarted = true;
+                    time += Time.deltaTime;
+
+                    newY = Mathf.Sin(time * finalFrequency * Mathf.PI) * finalAmplitude;
+                    newX = Mathf.Cos(time * finalFrequency * Mathf.PI) * finalAmplitude;
+
+                    if (resumeBlend < 1f)
+                    {
+                        resumeBlend += Time.deltaTime * finalFrequency / ResumeBlendLength;
+                        float offsetAmount = 1f - Mathf.SmoothStep(0f, 1f, resumeBlend);
+                        newX += resumeOffset.x * offsetAmount;
+                        newY += resumeOffset.y * offsetAmount;
+                    }
+                }
             }
             else
             {
-                firstStep = true;
-                phase = lastSide > 0f ? 0f : 1f;
+                if (!lerpingX && !rampingUp && !lerpComplete)
+                    lerpZeroXRoutine = StartCoroutine(lerpZeroX());
             }
         }
-
-        owesStep = false;
-        state = ShakeState.Walking;
-        blendOffset = pose - TargetPose();
-        blendElapsed = 0f;
-    }
-
-    private void StartStopping(bool grounded)
-    {
-        float progress = phase % 1f;
-        finishingStep = grounded && progress < StepPoint;
-        stopLength = finishingStep ? 1f - progress : EaseOutLength;
-        stopElapsed = 0f;
-        stopPose = pose;
-        stopSize = size;
-        if (pose.x != 0f) lastSide = Mathf.Sign(pose.x);
-
-        keepRhythm = true;
-        owesStep = false;
-        state = ShakeState.Stopping;
-        blendOffset = pose - TargetPose();
-        blendElapsed = 0f;
-    }
-
-    private Vector2 TargetPose()
-    {
-        if (state == ShakeState.Resting) return Vector2.zero;
-
-        float height = Mathf.Abs(Mathf.Sin(phase * Mathf.PI)) * (firstStep ? FirstStepHeight : 1f);
-
-        if (state == ShakeState.Stopping)
+        else
         {
-            float progress = Mathf.Clamp01(stopElapsed / stopLength);
-            if (finishingStep) return new Vector2(stopPose.x * Mathf.Cos(progress * 0.5f * Mathf.PI), height * stopSize);
-            return stopPose * (1f - Mathf.SmoothStep(0f, 1f, progress));
+            if (!lerpingX && !rampingUp && !lerpComplete)
+                lerpZeroXRoutine = StartCoroutine(lerpZeroX());
+        }
+        FootstepSoundCheck();
+    }
+
+    private void FootstepSoundCheck()
+    {
+        stepsSinceFootstep += Time.deltaTime * finalFrequency;
+
+        float maxRampUpTime = 1f / Mathf.Max(finalFrequency, 0.01f);
+        if (rampingUp && !rampStepPlayed && rampUpTime >= maxRampUpTime * 0.5f && PlayerMovement.Local.isGrounded)
+        {
+            rampStepPlayed = true;
+            PlayStep(maxRampUpTime);
         }
 
-        if (!firstStep) return new Vector2(Mathf.Cos(phase * Mathf.PI), height) * size;
+        bool walking = rampedUp && !lerpingX && GunThingAnim.gunMoving && GunThingAnim.movingState;
+        int currentStepIndex = Mathf.FloorToInt(time * finalFrequency - 0.5f);
+        if (walking && wasWalking && currentStepIndex > stepIndex && finalAmplitude > 0f)
+            PlayStep(maxRampUpTime);
 
-        float side = phase < 1f ? -1f : 1f;
-        return new Vector2(Mathf.Sin(phase % 1f * 0.5f * Mathf.PI) * side, height) * size;
+        stepIndex = currentStepIndex;
+        wasWalking = walking;
     }
 
-    private void AdvancePhase(float stepDelta, bool grounded, bool travelling)
+    private void PlayStep(float maxRampUpTime)
     {
-        int previousSide = Mathf.FloorToInt(phase);
-        int previousStep = Mathf.FloorToInt(phase - StepPoint);
-        phase += stepDelta;
-
-        if (Mathf.FloorToInt(phase - StepPoint) > previousStep)
-        {
-            if (state == ShakeState.Resting) owesStep = true;
-            else if (firstStep && grounded) PlayStep(FirstStepVolume);
-            else if (!firstStep && (state == ShakeState.Walking || travelling)) PlayStep(1f);
-        }
-
-        if (Mathf.FloorToInt(phase) > previousSide) firstStep = false;
-        phase %= 2f;
-    }
-
-    private void PlayStep(float volumeMultiplier)
-    {
-        if (stepsSinceFootstep < MinStepSpacing || SoundManager.Local == null) return;
+        if (stepsSinceFootstep < MinStepSpacing) return;
         stepsSinceFootstep = 0f;
-        SoundManager.Local.PlayFootstep(transform.position, volumeMultiplier);
+        SoundManager.Local.PlayFootstep(transform.position, Mathf.Clamp01(rampUpTime / maxRampUpTime));
+    }
+
+    IEnumerator rampUp()
+    {
+        float newXRef = 0f;
+        rampingUp = true;
+        rampUpTime = 0f;
+        rampStepPlayed = false;
+
+        float targetSign = Mathf.Sign(Mathf.Cos(time * finalFrequency * Mathf.PI) * finalAmplitude);
+        float safeFrequency = Mathf.Max(finalFrequency, 0.01f);
+
+        while (rampUpTime < (1f / safeFrequency))
+        {
+            newY = Mathf.Sin(rampUpTime * safeFrequency * Mathf.PI) * finalAmplitude * 0.666666f;
+            newXRef = Mathf.Sin(rampUpTime * safeFrequency * 0.5f * Mathf.PI) * finalAmplitude;
+
+            rampUpTime += Time.deltaTime;
+            newX = newXRef * targetSign;
+
+            yield return null;
+        }
+
+        rampedUp = true;
+        rampingUp = false;
+    }
+
+    IEnumerator lerpZeroX()
+    {
+        rampedUp = false;
+        lerpingX = true;
+
+        float modPrev = 0f;
+
+        float safeFrequency = Mathf.Max(finalFrequency, 0.01f);
+        float easeAmplitude = Mathf.Max(Mathf.Abs(newX), Mathf.Abs(finalAmplitude));
+
+        if (easeAmplitude < 0.0001f || !((xPrev > newX && newX > 0) || (xPrev < newX && newX < 0)) && walkStarted || !PlayerMovement.Local.isGrounded)
+        {
+            float duration = (1f / safeFrequency) / 2f;
+            float elapsedTime = 0f;
+
+            float initialX = newX;
+            float initialY = newY;
+
+            while (elapsedTime < duration)
+            {
+
+                float t = Mathf.SmoothStep(0f, 1f, elapsedTime / duration);
+                newX = Mathf.Lerp(initialX, 0, t);
+                newY = Mathf.Lerp(initialY, 0, t);
+                elapsedTime += Time.deltaTime;
+                yield return null;
+            }
+
+            newX = 0f;
+            newY = 0f;
+
+            time = (initialX > 0 || (initialX == 0 && xPrev > 0)) ? 1f / safeFrequency : 0f;
+
+            lerpingX = false;
+            lerpZeroXRoutine = null;
+            lerpComplete = true;
+            walkStarted = false;
+            yield break;
+        }
+
+        float amplitudeX = Mathf.Abs(newX);
+        float normalizedX = Mathf.Clamp(amplitudeX / easeAmplitude, 0.1f, 1f);
+        float rateX = 0.5f * safeFrequency * normalizedX;
+
+        float timeX = time * safeFrequency / rateX;
+        float amplitudeY = walkStarted ? easeAmplitude : easeAmplitude * 0.666666f;
+
+        while (!(modPrev > (time / (1f / safeFrequency)) % 1f))
+        {
+            modPrev = (time / (1f / safeFrequency)) % 1f;
+            time += Time.deltaTime;
+            timeX += Time.deltaTime;
+
+            newY = Mathf.Sin(time * safeFrequency * Mathf.PI) * amplitudeY;
+            newX = Mathf.Cos(timeX * rateX * Mathf.PI) * easeAmplitude;
+
+            yield return null;
+        }
+
+        newX = 0f;
+        newY = 0f;
+        lerpingX = false;
+        lerpZeroXRoutine = null;
+        lerpComplete = true;
+        walkStarted = false;
     }
 }
