@@ -161,6 +161,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     public int hitCount = 0;
     public GameObject respawnScreen;
     public bool dead => simState.dead;
+    public bool onSand() => simState.onSand;
+    public bool onIce() => simState.onIce;
     private bool unstuckFail = false;
     private float lastGroundedHeight;
     private float sideTilt;
@@ -171,6 +173,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     [SerializeField] private float walkAnimTune = 1f;
     [SerializeField] private float jumpAnimTune = 1f;
     [SerializeField] private float shootAnimTune = 1f;
+    [SerializeField] private float shootShakeMultiplier = 1.25f;
+    [SerializeField] private float kickbackMultiplier = 1.5f;
     [SerializeField] private float turnAnimTune = 1f;
     [SerializeField] private float sidewaysAnimTune = 1f;
     [SerializeField] private float breatheAnimTune = 1f;
@@ -743,6 +747,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         SetMatchCondition(!inCombatScene);
         if (destination == bossArrival) FaceDirection(bossArrival.eulerAngles.y);
         if (firstSpawn) StartCoroutine(PlaySpawnTeleportAnimation());
+        else if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Teleport);
     }
 
     private IEnumerator PlaySpawnTeleportAnimation() {
@@ -755,6 +760,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         }
         RetroDither.isTeleporting = true;
         HealthController.tpAnim = true;
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Teleport);
     }
 
     private void ResolveSceneReferences(System.Func<string, GameObject> find) {
@@ -981,6 +987,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         public bool groundedPrev;
         public bool isGrounded;
         public bool onIce;
+        public bool onSand;
         public Vector3 floorNormal;
         public bool sprintingPrev;
         public bool sprintInputPrev;
@@ -1092,6 +1099,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         result.groundedPrev = result.isGrounded;
         result.sprintingPrev = result.isSprinting;
         result.onIce = false;
+        result.onSand = false;
 
 
         var groundedPair = isGround();
@@ -1271,6 +1279,7 @@ public class PlayerMovement : TickNetworkBehaviour {
                     }
                 }
                 if (_hitNames.Contains("Sand") && noStep) result.stepOffset = 0;
+                result.onSand = floorCollider != null && floorCollider.name.StartsWith("Sand");
             } else if (simState.currDimension == "Ice") {
                 bool onBuild = floorCollider != null
                     && (floorCollider.CompareTag("Ramp") || floorCollider.CompareTag("Floor") || floorCollider.CompareTag("Wall"));
@@ -1300,6 +1309,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     private void HandleDashing(MoveInput input, ref ServerOutput result) {
         if (input.Space && canDash.Value && result.dashNum > 0 && !result.isGrounded) {
             HealthController.noFDAnim = true;
+            if (IsOwner && !_simReplaying && SoundManager.Local != null)
+                SoundManager.Local.Play(SoundId.Dash, transform.position);
             result.dashNum--;
             Vector3 lookForward = Quaternion.Euler(input.Pitch, input.Yaw, 0f) * Vector3.forward;
             result.dashVector = Vector3.Project(result.dashVector, lookForward * dashForce)
@@ -1605,6 +1616,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
     public void Die() {
         if (!IsOwner || dead) return;
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Death);
         simState.controllerEnabled = false;
         simState.dead = true;
         ServerSetDead();
@@ -1675,6 +1687,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             Local.StartCoroutine(Local.serverController.StartFirstKillScene());
 
         Local.killCount++;
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Kill);
         HealthController.healAnim = true;
         SaveSystem.SavePlayerData();
     }
@@ -1688,6 +1701,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     private void HandleTeleportation(Transform destination, DimensionInfo target, float heightOffset = 3f) {
+        Vector3 departure = transform.position;
+        string departureDimension = simState.currDimension;
         characterController.enabled = false;
         SetActiveDimension(target);
         if (global::SceneManager.Instance.InCombatScene && combatSceneLight != null)
@@ -1703,7 +1718,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
         simState.currDimension = target.name;
         simState.currDimension = target.name;
-        TeleportServer(simState.position, target.name);
+        TeleportServer(simState.position, target.name, departure, departureDimension);
         playerCamera.farClipPlane = target.farClip;
         if (target.skybox != null) {
             RenderSettings.skybox = target.skybox;
@@ -1729,8 +1744,13 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     [ServerRpc]
-    private void TeleportServer(Vector3 position, string dimensionName)
+    private void TeleportServer(Vector3 position, string dimensionName, Vector3 departure, string departureDimension)
     {
+        if (SoundManager.Local != null)
+        {
+            SoundManager.Local.PlayFromServer(SoundId.Teleport, departure, departureDimension, Owner.ClientId);
+            SoundManager.Local.PlayFromServer(SoundId.Teleport, position, dimensionName, Owner.ClientId);
+        }
         characterController.enabled = false;
         transform.position = position;
         characterController.enabled = true;
@@ -1948,6 +1968,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         }
         healParticles.healing = false;
         if (DamageControl.Local != null) DamageControl.Local.ServerHeal();
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Heal);
         HealthController.healAnim = true;
     }
 
@@ -2138,8 +2159,8 @@ public class PlayerMovement : TickNetworkBehaviour {
             //playerCamera.gameObject.transform.position = transform.position + new Vector3(.5f * Mathf.Sin(Camera.main.transform.eulerAngles.y * Mathf.Deg2Rad), .75f, .5f * Mathf.Cos(Camera.main.transform.eulerAngles.y * Mathf.Deg2Rad)) + landingCameraOffset;
             playerCamera.gameObject.transform.position = SmoothedTickPosition() + new Vector3(0, .75f, 0) + landingCameraOffset + 0.4f * transform.forward;
             if (!Shooting.Local.reloading) {
-                Vector3 shootOffset = new Vector3((-Shaker.yRot - Shaker.zRot) / 500, Shaker.easedRotationChange / 125, -Shaker.easedRotationChange / 250) * shootAnimTune;
-                akm.localPosition += akm.parent.InverseTransformVector(shootOffset);
+                Vector3 shootOffset = new Vector3((-Shaker.yRot - Shaker.zRot) / 500 * shootShakeMultiplier, Shaker.easedRotationChange / 125 * shootShakeMultiplier, -Shaker.easedRotationChange / 250 * kickbackMultiplier) * shootAnimTune;
+                akm.localPosition += akm.parent.InverseTransformVector(playerCamera.transform.TransformDirection(shootOffset));
             }
         } else if (dead) {
             playerCamera.gameObject.transform.position = new Vector3(0, -5, 0);
@@ -2155,8 +2176,8 @@ public class PlayerMovement : TickNetworkBehaviour {
                     turnAnimTune * -1.2f * gunYRot + 2.1f * sideTilt * sidewaysAnimTune);
         } else {
                 playerCamera.gameObject.transform.localEulerAngles = new Vector3(
-                    breatheTune * BreathingAnim.yVal * -10 + currentCameraRotationX - Shaker.easedRotationChange,
-                    currentCameraRotationY + Shaker.yRot * shootAnimTune,
+                    breatheTune * BreathingAnim.yVal * -10 + currentCameraRotationX - Shaker.easedRotationChange - Mathf.Abs(walkingShake.newY) * 10f * walkAnimTune,
+                    currentCameraRotationY + Shaker.yRot * shootAnimTune + 2.5f * walkingShake.newX * walkAnimTune,
                     shootAnimTune * Shaker.zRot + -1.2f * gunYRot * turnAnimTune + 2.1f * sideTilt * sidewaysAnimTune);
         }
 
@@ -2183,9 +2204,9 @@ public class PlayerMovement : TickNetworkBehaviour {
             lerpingAimDone = false;
 
                 gunThing.localPosition = new Vector3(
-                    Mathf.Clamp((Shaker.yRot + Shaker.zRot) * 1000000000f, -0.00125f, 0.00125f) * shootAnimTune - aimVectorPos.x,
-                    Shaker.easedRotationChange / 100f * shootAnimTune - aimVectorPos.y,
-                    -Shaker.easedRotationChange / 75f * shootAnimTune - aimVectorPos.z);
+                    Mathf.Clamp((Shaker.yRot + Shaker.zRot) * 1000000000f, -0.00125f, 0.00125f) * shootShakeMultiplier * shootAnimTune - aimVectorPos.x,
+                    Shaker.easedRotationChange / 100f * shootShakeMultiplier * shootAnimTune - aimVectorPos.y,
+                    -Shaker.easedRotationChange / 75f * kickbackMultiplier * shootAnimTune - aimVectorPos.z);
         } else {
                 gunThing.localPosition = new Vector3(-aimVectorPos.x, -aimVectorPos.y, -aimVectorPos.z);
         }
@@ -2218,6 +2239,15 @@ public class PlayerMovement : TickNetworkBehaviour {
                 -walkingShake.newX * 5.25f * walkAnimTuneGun + walkVectorRot.y * walkAnimTuneGun + gunYRot * turnAnimTune * 0.6f,
                 walkingShake.newX * 2.25f * walkAnimTuneGun + walkVectorRot.z * walkAnimTuneGun + sideTilt * sidewaysAnimTune * 1.5f);
                 akm.localEulerAngles += rotOffset;
+        } else {
+            akm.localPosition += new Vector3(
+                walkingShake.newX * (SprintGunPose ? 0.06f : 0.015f) * walkAnimTuneGun,
+                Mathf.Abs(walkingShake.newY) * (SprintGunPose ? 0.045f : 0.03f) * walkAnimTuneGun,
+                Mathf.Abs(walkingShake.newY) * 0.03f * walkAnimTuneGun);
+            akm.localEulerAngles += new Vector3(
+                Mathf.Abs(walkingShake.newY) * 16.5f * walkAnimTuneGun,
+                -walkingShake.newX * 5.25f * walkAnimTuneGun,
+                walkingShake.newX * 2.25f * walkAnimTuneGun + sideTilt * sidewaysAnimTune * 1.5f);
         }
 
         if (rotationX != 0)

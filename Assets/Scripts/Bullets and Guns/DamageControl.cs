@@ -225,7 +225,15 @@ public class DamageControl : NetworkBehaviour
             if (victimMovement != null) victimMovement.killHealSync(shooter);
         }
 
+        if (died) PlayDeathSound();
         ApplyDamageFeedback(died);
+    }
+
+    private void PlayDeathSound()
+    {
+        PlayerMovement movement = GetComponent<PlayerMovement>();
+        if (movement == null || SoundManager.Local == null) return;
+        SoundManager.Local.PlayFromServer(SoundId.Death, transform.position, movement.currDimension, Owner.ClientId);
     }
 
     [ObserversRpc]

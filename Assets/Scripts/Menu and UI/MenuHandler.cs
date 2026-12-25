@@ -210,26 +210,35 @@ public class MenuHandler : MonoBehaviour
         browserOpen = false;
     }
 
+    private static void PlayMenuSound(int soundId)
+    {
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(soundId);
+    }
+
     public void settingsClicked()
     {
+        PlayMenuSound(SoundId.MenuOpen);
         startScreen.SetActive(false);
         SettingsScreen.SetActive(true);
     }
 
     public void settingsBack()
     {
+        PlayMenuSound(SoundId.MenuClose);
         startScreen.SetActive(true);
         SettingsScreen.SetActive(false);
     }
 
     public void instructionsClicked()
     {
+        PlayMenuSound(SoundId.MenuOpen);
         startScreen.SetActive(false);
         instructions.SetActive(true);
     }
 
     public void instructionsBack()
     {
+        PlayMenuSound(SoundId.MenuClose);
         startScreen.SetActive(true);
         instructions.SetActive(false);
     }
