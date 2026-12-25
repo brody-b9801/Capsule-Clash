@@ -173,6 +173,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     [SerializeField] private float walkAnimTune = 1f;
     [SerializeField] private float jumpAnimTune = 1f;
     [SerializeField] private float shootAnimTune = 1f;
+    [SerializeField] private float shootShakeMultiplier = 1.25f;
+    [SerializeField] private float kickbackMultiplier = 1.5f;
     [SerializeField] private float turnAnimTune = 1f;
     [SerializeField] private float sidewaysAnimTune = 1f;
     [SerializeField] private float breatheAnimTune = 1f;
@@ -2157,8 +2159,8 @@ public class PlayerMovement : TickNetworkBehaviour {
             //playerCamera.gameObject.transform.position = transform.position + new Vector3(.5f * Mathf.Sin(Camera.main.transform.eulerAngles.y * Mathf.Deg2Rad), .75f, .5f * Mathf.Cos(Camera.main.transform.eulerAngles.y * Mathf.Deg2Rad)) + landingCameraOffset;
             playerCamera.gameObject.transform.position = SmoothedTickPosition() + new Vector3(0, .75f, 0) + landingCameraOffset + 0.4f * transform.forward;
             if (!Shooting.Local.reloading) {
-                Vector3 shootOffset = new Vector3((-Shaker.yRot - Shaker.zRot) / 500, Shaker.easedRotationChange / 125, -Shaker.easedRotationChange / 250) * shootAnimTune;
-                akm.localPosition += akm.parent.InverseTransformVector(shootOffset);
+                Vector3 shootOffset = new Vector3((-Shaker.yRot - Shaker.zRot) / 500 * shootShakeMultiplier, Shaker.easedRotationChange / 125 * shootShakeMultiplier, -Shaker.easedRotationChange / 250 * kickbackMultiplier) * shootAnimTune;
+                akm.localPosition += akm.parent.InverseTransformVector(playerCamera.transform.TransformDirection(shootOffset));
             }
         } else if (dead) {
             playerCamera.gameObject.transform.position = new Vector3(0, -5, 0);
@@ -2174,8 +2176,8 @@ public class PlayerMovement : TickNetworkBehaviour {
                     turnAnimTune * -1.2f * gunYRot + 2.1f * sideTilt * sidewaysAnimTune);
         } else {
                 playerCamera.gameObject.transform.localEulerAngles = new Vector3(
-                    breatheTune * BreathingAnim.yVal * -10 + currentCameraRotationX - Shaker.easedRotationChange,
-                    currentCameraRotationY + Shaker.yRot * shootAnimTune,
+                    breatheTune * BreathingAnim.yVal * -10 + currentCameraRotationX - Shaker.easedRotationChange - Mathf.Abs(walkingShake.newY) * 10f * walkAnimTune,
+                    currentCameraRotationY + Shaker.yRot * shootAnimTune + 2.5f * walkingShake.newX * walkAnimTune,
                     shootAnimTune * Shaker.zRot + -1.2f * gunYRot * turnAnimTune + 2.1f * sideTilt * sidewaysAnimTune);
         }
 
@@ -2202,9 +2204,9 @@ public class PlayerMovement : TickNetworkBehaviour {
             lerpingAimDone = false;
 
                 gunThing.localPosition = new Vector3(
-                    Mathf.Clamp((Shaker.yRot + Shaker.zRot) * 1000000000f, -0.00125f, 0.00125f) * shootAnimTune - aimVectorPos.x,
-                    Shaker.easedRotationChange / 100f * shootAnimTune - aimVectorPos.y,
-                    -Shaker.easedRotationChange / 75f * shootAnimTune - aimVectorPos.z);
+                    Mathf.Clamp((Shaker.yRot + Shaker.zRot) * 1000000000f, -0.00125f, 0.00125f) * shootShakeMultiplier * shootAnimTune - aimVectorPos.x,
+                    Shaker.easedRotationChange / 100f * shootShakeMultiplier * shootAnimTune - aimVectorPos.y,
+                    -Shaker.easedRotationChange / 75f * kickbackMultiplier * shootAnimTune - aimVectorPos.z);
         } else {
                 gunThing.localPosition = new Vector3(-aimVectorPos.x, -aimVectorPos.y, -aimVectorPos.z);
         }
@@ -2237,6 +2239,15 @@ public class PlayerMovement : TickNetworkBehaviour {
                 -walkingShake.newX * 5.25f * walkAnimTuneGun + walkVectorRot.y * walkAnimTuneGun + gunYRot * turnAnimTune * 0.6f,
                 walkingShake.newX * 2.25f * walkAnimTuneGun + walkVectorRot.z * walkAnimTuneGun + sideTilt * sidewaysAnimTune * 1.5f);
                 akm.localEulerAngles += rotOffset;
+        } else {
+            akm.localPosition += new Vector3(
+                walkingShake.newX * (SprintGunPose ? 0.06f : 0.015f) * walkAnimTuneGun,
+                Mathf.Abs(walkingShake.newY) * (SprintGunPose ? 0.045f : 0.03f) * walkAnimTuneGun,
+                Mathf.Abs(walkingShake.newY) * 0.03f * walkAnimTuneGun);
+            akm.localEulerAngles += new Vector3(
+                Mathf.Abs(walkingShake.newY) * 16.5f * walkAnimTuneGun,
+                -walkingShake.newX * 5.25f * walkAnimTuneGun,
+                walkingShake.newX * 2.25f * walkAnimTuneGun + sideTilt * sidewaysAnimTune * 1.5f);
         }
 
         if (rotationX != 0)

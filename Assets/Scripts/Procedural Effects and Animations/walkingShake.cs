@@ -10,6 +10,8 @@ public class walkingShake : MonoBehaviour
     public float sprintFrequency = 4.33333f;
     public float aimAmplitude = 0.03f;
     public float aimFrequency = 2f;
+    public float shootAmplitude = 0.05f;
+    public float amplitudeLerpSpeed = 8f;
 
     private float amplitude;
     private float frequency;
@@ -58,35 +60,33 @@ public class walkingShake : MonoBehaviour
         sprintFrequency = Mathf.Max(sprintFrequency, 0.01f);
         aimFrequency = Mathf.Max(aimFrequency, 0.01f);
 
-        float oldFreq = frequency;
-
         float amplitudeUpgrade = 1f + ((PlayerMovement.Local.Upgrades.speedMultiplier.Value - 1f) * 0.05f);
         float frequencyUpgrade = 1f + ((PlayerMovement.Local.Upgrades.speedMultiplier.Value - 1f) * 0.1f);
 
-        if (PlayerMovement.Local.isSprinting && !CameraZoom.isAiming && amplitude != sprintAmplitude)
+        float targetAmplitude = walkAmplitude;
+        float targetFrequency = walkFrequency;
+
+        if (CameraZoom.isAiming)
         {
-            amplitude = sprintAmplitude;
-            frequency = sprintFrequency;
-            time = time * oldFreq / sprintFrequency;
-            rampUpTime = rampUpTime * walkFrequency / sprintFrequency;
+            targetAmplitude = aimAmplitude;
+            targetFrequency = aimFrequency;
         }
-        else if (!PlayerMovement.Local.isSprinting && amplitude != walkAmplitude && !CameraZoom.isAiming)
+        else if (PlayerMovement.Local.isSprinting)
         {
-            amplitude = walkAmplitude;
-            frequency = walkFrequency;
-            time = time * oldFreq / walkFrequency;        
-            rampUpTime = rampUpTime * sprintFrequency / walkFrequency;
+            targetAmplitude = sprintAmplitude;
+            targetFrequency = sprintFrequency;
         }
-        else if (CameraZoom.isAiming && amplitude != aimAmplitude && !Shaker.shooting) 
+
+        if (Shaker.shooting)
+            targetAmplitude = Mathf.Min(targetAmplitude, shootAmplitude);
+
+        amplitude = Mathf.Lerp(amplitude, targetAmplitude, amplitudeLerpSpeed * Time.deltaTime);
+
+        if (frequency != targetFrequency)
         {
-            amplitude = aimAmplitude;
-            frequency = aimFrequency;
-            time = time * oldFreq / aimFrequency;
-            rampUpTime = rampUpTime * oldFreq / aimFrequency;
-        }
-        else if (Shaker.shooting) 
-        {
-            amplitude = 0f;
+            time = time * frequency / targetFrequency;
+            rampUpTime = rampUpTime * frequency / targetFrequency;
+            frequency = targetFrequency;
         }
 
         finalAmplitude = amplitude * amplitudeUpgrade * PlayerMovement.percentAccelerated;
