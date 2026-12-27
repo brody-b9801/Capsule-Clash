@@ -44,24 +44,18 @@ public class SoundManager : NetworkBehaviour
         }
     }
 
-    public int GetRandomJump(string dimension)
+    public void PlayJump(Vector3 position, bool onSand, bool onIce)
     {
-        switch (dimension)
-        {
-            case "Snow": return GetRandomJumpSnow();
-            case "Desert": return GetRandomJumpSand();
-            default: return GetRandomJumpConcrete();
-        }
+        if (onSand) Play(GetRandomJumpSand(), position);
+        else if (onIce) Play(GetRandomJumpSnow(), position);
+        else Play(GetRandomJumpConcrete(), position);
     }
 
-    public int GetRandomLand(string dimension)
+    public void PlayLand(Vector3 position, bool onSand, bool onIce)
     {
-        switch (dimension)
-        {
-            case "Snow": return GetRandomLandSnow();
-            case "Desert": return GetRandomLandSand();
-            default: return GetRandomLandConcrete();
-        }
+        if (onSand) Play(GetRandomLandSand(), position);
+        else if (onIce) Play(GetRandomLandSnow(), position);
+        else Play(GetRandomLandConcrete(), position);
     }
 
 #if UNITY_EDITOR

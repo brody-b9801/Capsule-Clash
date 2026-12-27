@@ -80,6 +80,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     public float newVelocityY;
     private bool groundedPrev; 
     private bool pendingLanding; 
+    private float airTime;
+    private const float MinLandSoundAirTime = 0.2f;
     private float jumpBufferTimer;
     private ServerOutput simState;
     private float SimDelta => (float)TimeManager.TickDelta;
@@ -1112,6 +1114,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
         wishDir = ComputeWishDir(input, result);
         SetExtraneousStates(input, ref result);
+        LandSoundCheck(result);
         if (result.currDimension == "Ice") setFrictionIce(ref result);
         else ApplyDimensionPhysics(desertInfo, ref result); 
         UpdateMovementVector(input, ref result);
@@ -1205,11 +1208,24 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (IsOwner) percentAccelerated = Mathf.Clamp01(new Vector3(result.movement.x, 0, result.movement.z).magnitude / (targetSpeed * 0.8f));
     }
 
+    private void LandSoundCheck(ServerOutput result) {
+        if (!IsOwner || _simReplaying) return;
+        if (!result.isGrounded) {
+            airTime += SimDelta;
+            return;
+        }
+        if (airTime >= MinLandSoundAirTime && !dead && SoundManager.Local != null)
+            SoundManager.Local.PlayLand(transform.position, result.onSand, result.onIce);
+        airTime = 0f;
+    }
+
     private void GetJumpAndGravityVector(MoveInput input, ref ServerOutput result) {
         //if (input.Space) serverController.TryFeed();
         float newVelocityY;
         if (result.jumpBufferTimer > 0f && result.isGrounded && canJump.Value) {
             result.jumpBufferTimer = 0f;
+            if (IsOwner && !_simReplaying && SoundManager.Local != null)
+                SoundManager.Local.PlayJump(transform.position, result.onSand, result.onIce);
 
             float slopeCarry = result.movement.y > 0f ? result.movement.y / 1.5f : result.movement.y / 6f;
             if (simState.currDimension == "Maze")
@@ -1343,6 +1359,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     {
         if (result.launch) {
             result.launch = false;
+            if (IsOwner && !_simReplaying && SoundManager.Local != null)
+                SoundManager.Local.Play(SoundId.Dash, transform.position);
             result.verticalVelocity = launchForce;
             result.jumpedLast = true;
             resetPrev = false;
@@ -1665,6 +1683,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         }
         dashFOV = 0f;
         pendingLanding = false;
+        airTime = 0f;
         currentCameraRotationX = 0f;
         FaceDirection(spawnYaw);
 
