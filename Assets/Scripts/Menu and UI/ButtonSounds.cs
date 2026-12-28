@@ -7,6 +7,7 @@ public class ButtonSounds : MonoBehaviour, IPointerEnterHandler
 {
     [SerializeField] private bool playHover = true;
     [SerializeField] private bool playClick = true;
+    [SerializeField] private bool isCloseButton = false;
 
     private Button button;
 
@@ -30,6 +31,6 @@ public class ButtonSounds : MonoBehaviour, IPointerEnterHandler
     private void PlayClick()
     {
         if (playClick && SoundManager.Local != null)
-            SoundManager.Local.PlayUi(SoundId.ButtonClick);
+            SoundManager.Local.PlayUi(isCloseButton ? SoundId.MenuClose : SoundId.ButtonClick);
     }
 }

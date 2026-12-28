@@ -962,6 +962,8 @@ GameObject:
   - component: {fileID: 102947140}
   - component: {fileID: 102947139}
   - component: {fileID: 1378336266}
+  - component: {fileID: 534917355}
+  - component: {fileID: 1748096892}
   m_Layer: 5
   m_Name: Button
   m_TagString: Untagged
@@ -990,6 +992,35 @@ RectTransform:
   m_AnchoredPosition: {x: 197, y: 197}
   m_SizeDelta: {x: 35, y: 35}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &534917355
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 102947137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fcadddd5baf41d0b959aec6a8a20dd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverScale: 1.1
+  lerpSpeed: 15
+--- !u!114 &1748096892
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 102947137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playHover: 1
+  playClick: 0
+  isCloseButton: 1
 --- !u!114 &102947139
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8077,6 +8108,8 @@ GameObject:
   - component: {fileID: 297676569}
   - component: {fileID: 297676568}
   - component: {fileID: 297676567}
+  - component: {fileID: 152672470}
+  - component: {fileID: 2003421106}
   m_Layer: 5
   m_Name: Button
   m_TagString: Untagged
@@ -8117,6 +8150,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7c1e5a9d3b2f4e68a0d4c6b8e2f1a357, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &152672470
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 297676565}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fcadddd5baf41d0b959aec6a8a20dd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverScale: 1.1
+  lerpSpeed: 15
+--- !u!114 &2003421106
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 297676565}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playHover: 1
+  playClick: 0
+  isCloseButton: 1
 --- !u!114 &297676568
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12692,6 +12754,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1805452668}
     m_Modifications:
+    - target: {fileID: 5247442338601590422, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
+      propertyPath: playClick
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 1340296215368068447, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
       propertyPath: m_text
       value: 'Credits
@@ -15417,6 +15483,8 @@ GameObject:
   - component: {fileID: 1079895249}
   - component: {fileID: 1079895248}
   - component: {fileID: 1079895247}
+  - component: {fileID: 369727971}
+  - component: {fileID: 931374952}
   m_Layer: 5
   m_Name: Button
   m_TagString: Untagged
@@ -15457,6 +15525,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7c1e5a9d3b2f4e68a0d4c6b8e2f1a357, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &369727971
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1079895245}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fcadddd5baf41d0b959aec6a8a20dd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverScale: 1.1
+  lerpSpeed: 15
+--- !u!114 &931374952
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1079895245}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playHover: 1
+  playClick: 1
+  isCloseButton: 1
 --- !u!114 &1079895248
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20952,26 +21049,6 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 47376910afc23ea4dbad17225b90b008, type: 3}
   - {fileID: 8300000, guid: b606f2d850a7ec640a84647fdb21e6c8, type: 3}
   - {fileID: 8300000, guid: 282375b145dd6ca4ca6f9da6c7fbde74, type: 3}
-  - {fileID: 8300000, guid: 7316e989d91c652418eea6d3be9b2fd7, type: 3}
-  - {fileID: 8300000, guid: 3c77051c708d7ce46a5e06a2e14acfd9, type: 3}
-  - {fileID: 8300000, guid: 5920f983a30d5d14faea2132e3eec072, type: 3}
-  - {fileID: 8300000, guid: 23c959984fbf3d24ba434bbaf9841388, type: 3}
-  - {fileID: 8300000, guid: c8ae025630564a04a8ad10763460ccfb, type: 3}
-  - {fileID: 8300000, guid: e4b9d2d86827c1145aa4486d92344ac5, type: 3}
-  - {fileID: 8300000, guid: 1557099a244bc1f4aa3f97ba72cd400a, type: 3}
-  - {fileID: 8300000, guid: e201c4f86ed370141a1f59c95ccbee44, type: 3}
-  - {fileID: 8300000, guid: 14e4dd4a45641ad4c85daa4091f97f4a, type: 3}
-  - {fileID: 8300000, guid: 4d2bb73ec5f4a1f47bab9de15f8518ab, type: 3}
-  - {fileID: 8300000, guid: 52ece71980a4cb64891957e1ed4ea22d, type: 3}
-  - {fileID: 8300000, guid: f63bec09eee5c11438bf11766ba51e94, type: 3}
-  - {fileID: 8300000, guid: 6b27fc397b082e149a691441e8b80179, type: 3}
-  - {fileID: 8300000, guid: 9cbada6bb2be269479fc6b90955c27c5, type: 3}
-  - {fileID: 8300000, guid: 532d9e8ac5205cb478f697974554f23f, type: 3}
-  - {fileID: 8300000, guid: 719cb2bf7b96ea342b8caace3b0593bf, type: 3}
-  - {fileID: 8300000, guid: dbc91c8dd68522343aece859ee0e1f09, type: 3}
-  - {fileID: 8300000, guid: 47376910afc23ea4dbad17225b90b008, type: 3}
-  - {fileID: 8300000, guid: b606f2d850a7ec640a84647fdb21e6c8, type: 3}
-  - {fileID: 8300000, guid: 282375b145dd6ca4ca6f9da6c7fbde74, type: 3}
   - {fileID: 8300000, guid: 9b36871e7383e9e47b01222de23171a5, type: 3}
   - {fileID: 8300000, guid: 7677714d6ea57844b844a0cf7728d203, type: 3}
   - {fileID: 8300000, guid: 919c635221913c04fa3a868601647ca7, type: 3}
@@ -21012,6 +21089,26 @@ MonoBehaviour:
   - {fileID: 8300000, guid: cbcb57a29a7007046ac34b5829fcf4a2, type: 3}
   - {fileID: 8300000, guid: 25049c99a49265643af5a76360ae0588, type: 3}
   - {fileID: 8300000, guid: 2cc5fcaf04dab7d4eb970aa9b5826f32, type: 3}
+  - {fileID: 8300000, guid: 7316e989d91c652418eea6d3be9b2fd7, type: 3}
+  - {fileID: 8300000, guid: 3c77051c708d7ce46a5e06a2e14acfd9, type: 3}
+  - {fileID: 8300000, guid: 5920f983a30d5d14faea2132e3eec072, type: 3}
+  - {fileID: 8300000, guid: 23c959984fbf3d24ba434bbaf9841388, type: 3}
+  - {fileID: 8300000, guid: c8ae025630564a04a8ad10763460ccfb, type: 3}
+  - {fileID: 8300000, guid: e4b9d2d86827c1145aa4486d92344ac5, type: 3}
+  - {fileID: 8300000, guid: 1557099a244bc1f4aa3f97ba72cd400a, type: 3}
+  - {fileID: 8300000, guid: e201c4f86ed370141a1f59c95ccbee44, type: 3}
+  - {fileID: 8300000, guid: 14e4dd4a45641ad4c85daa4091f97f4a, type: 3}
+  - {fileID: 8300000, guid: 4d2bb73ec5f4a1f47bab9de15f8518ab, type: 3}
+  - {fileID: 8300000, guid: 52ece71980a4cb64891957e1ed4ea22d, type: 3}
+  - {fileID: 8300000, guid: f63bec09eee5c11438bf11766ba51e94, type: 3}
+  - {fileID: 8300000, guid: 6b27fc397b082e149a691441e8b80179, type: 3}
+  - {fileID: 8300000, guid: 9cbada6bb2be269479fc6b90955c27c5, type: 3}
+  - {fileID: 8300000, guid: 532d9e8ac5205cb478f697974554f23f, type: 3}
+  - {fileID: 8300000, guid: 719cb2bf7b96ea342b8caace3b0593bf, type: 3}
+  - {fileID: 8300000, guid: dbc91c8dd68522343aece859ee0e1f09, type: 3}
+  - {fileID: 8300000, guid: 47376910afc23ea4dbad17225b90b008, type: 3}
+  - {fileID: 8300000, guid: b606f2d850a7ec640a84647fdb21e6c8, type: 3}
+  - {fileID: 8300000, guid: 282375b145dd6ca4ca6f9da6c7fbde74, type: 3}
   - {fileID: 8300000, guid: 9b36871e7383e9e47b01222de23171a5, type: 3}
   - {fileID: 8300000, guid: 7677714d6ea57844b844a0cf7728d203, type: 3}
   - {fileID: 8300000, guid: 919c635221913c04fa3a868601647ca7, type: 3}
@@ -21022,6 +21119,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: cbcb57a29a7007046ac34b5829fcf4a2, type: 3}
   - {fileID: 8300000, guid: 25049c99a49265643af5a76360ae0588, type: 3}
   - {fileID: 8300000, guid: 2cc5fcaf04dab7d4eb970aa9b5826f32, type: 3}
+  - {fileID: 8300000, guid: 5efe7e8da212005439ca38f9d1208e4d, type: 3}
+  - {fileID: 8300000, guid: a9195d3b8dbaef940af4175ce12d10e3, type: 3}
   maxRequestRate: 20
   maxRequestDistance: 10
 --- !u!114 &1892289679
@@ -21208,6 +21307,8 @@ GameObject:
   - component: {fileID: 1933163531}
   - component: {fileID: 1933163530}
   - component: {fileID: 51212499}
+  - component: {fileID: 270827596}
+  - component: {fileID: 926085670}
   m_Layer: 5
   m_Name: Button
   m_TagString: Untagged
@@ -21248,6 +21349,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d18239d12ddd70b4ebb12d62834328e9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &270827596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1933163528}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fcadddd5baf41d0b959aec6a8a20dd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverScale: 1.1
+  lerpSpeed: 15
+--- !u!114 &926085670
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1933163528}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playHover: 1
+  playClick: 1
+  isCloseButton: 1
 --- !u!114 &1933163531
 MonoBehaviour:
   m_ObjectHideFlags: 0
