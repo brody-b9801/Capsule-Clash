@@ -26,6 +26,7 @@ public class SceneManager : MonoBehaviour {
 
     public bool InCombatScene { get; private set; }
     public bool Hosting { get; private set; }
+    public bool HostScenesLoaded { get; private set; }
     private string pendingTransfer;
     private readonly Dictionary<string, Scene> loadedScenes = new Dictionary<string, Scene>();
     private readonly Dictionary<string, SceneVisuals> hostVisuals = new Dictionary<string, SceneVisuals>();
@@ -111,6 +112,7 @@ public class SceneManager : MonoBehaviour {
     private void BeginHosting() {
         if (Hosting) return;
         Hosting = true;
+        HostScenesLoaded = false;
         if (string.IsNullOrEmpty(activeAdditiveScene)) activeAdditiveScene = DesertScene;
         UnloadDimensions();
         DetachPortals();
@@ -121,6 +123,7 @@ public class SceneManager : MonoBehaviour {
     private void EndHosting() {
         if (!Hosting) return;
         Hosting = false;
+        HostScenesLoaded = false;
         networkManager.TimeManager.OnPrePhysicsSimulation -= SimulateHostScenes;
         if (hostLoadRoutine != null) StopCoroutine(hostLoadRoutine);
         hostLoadRoutine = null;
@@ -148,10 +151,11 @@ public class SceneManager : MonoBehaviour {
             yield return UnitySceneManager.LoadSceneAsync(next, new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
         }
         hostLoadRoutine = null;
+        HostScenesLoaded = true;
     }
 
     private void OnDimensionLoaded(Scene scene, LoadSceneMode mode) {
-        if (Array.IndexOf(DimensionScenes, scene.name) < 0) return;
+        if (!IsDimension(scene.name)) return;
 
         bool localPhysics = scene.GetPhysicsScene() != Physics.defaultPhysicsScene;
         bool wanted = localPhysics == Hosting
@@ -229,6 +233,13 @@ public class SceneManager : MonoBehaviour {
         return TryGetActiveScene(scene.name, out Scene loaded) && loaded == scene;
     }
 
+    public SceneReferenceContainer ActiveReferences =>
+        !string.IsNullOrEmpty(activeAdditiveScene) && TryGetActiveScene(activeAdditiveScene, out Scene scene) ? SceneReferenceContainer.For(scene) : null;
+
+    public static bool IsDimension(string sceneName) {
+        return Array.IndexOf(DimensionScenes, sceneName) >= 0;
+    }
+
     public static bool IsShown(string sceneName) {
         return Instance != null && Instance.activeAdditiveScene == sceneName;
     }
@@ -291,13 +302,5 @@ public class SceneManager : MonoBehaviour {
         Debug.LogWarning($"Transfer to '{sceneName}' never arrived");
         pendingTransfer = null;
         onTimeout?.Invoke();
-    }
-
-    public static Func<string, GameObject> Finder(Scene scene) {
-        Dictionary<string, GameObject> byName = new Dictionary<string, GameObject>();
-        foreach (GameObject root in scene.GetRootGameObjects())
-            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
-                if (!byName.ContainsKey(t.name)) byName[t.name] = t.gameObject;
-        return name => byName.TryGetValue(name, out GameObject go) ? go : null;
     }
 }

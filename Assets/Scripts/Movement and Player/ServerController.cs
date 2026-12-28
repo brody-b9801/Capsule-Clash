@@ -243,7 +243,6 @@ public class ServerController : MonoBehaviour {
     private static Line Agent(string text, bool canContinue = true) => new Line(Voice.Agent, text, canContinue);
     private static Line Me(string text, bool canContinue = true) => new Line(Voice.Capsule, text, canContinue);
 
-    private const string ServerRoomTextName = "ServerRoomText";
 
     public static ServerController Local { get; private set; }
 
@@ -324,19 +323,16 @@ public class ServerController : MonoBehaviour {
         feedPrompt = Fill(Script.FeedPrompt);
     }
 
-    public void CacheMasks(System.Func<string, GameObject> find) {
-        mazeServerTransform = CacheMask(find, "MaskMaze", mazeKeyAcquired);
-        spaceServerTransform = CacheMask(find, "MaskSpace", spaceKeyAcquired);
-        iceServerTransform = CacheMask(find, "MaskIce", iceKeyAcquired);
+    public void CacheMasks(SceneReferenceContainer references) {
+        mazeServerTransform = CacheMask(references.maskMaze, mazeKeyAcquired);
+        spaceServerTransform = CacheMask(references.maskSpace, spaceKeyAcquired);
+        iceServerTransform = CacheMask(references.maskIce, iceKeyAcquired);
     }
 
-    public void CacheTextOutput(System.Func<string, GameObject> find) {
-        TextMeshPro roomText = null;
-        if (!global::SceneManager.Instance.InCombatScene) {
-            GameObject roomTextObj = find(ServerRoomTextName);
-            if (roomTextObj != null) roomText = roomTextObj.GetComponent<TextMeshPro>();
-            if (roomText == null) Debug.LogWarning($"[ServerController] no 3D TextMeshPro named '{ServerRoomTextName}' in the server room; using HUD text.");
-        }
+    public void CacheTextOutput(SceneReferenceContainer references) {
+        TextMeshPro roomText = references.serverRoomText;
+        if (roomText == null && !global::SceneManager.Instance.InCombatScene)
+            Debug.LogWarning("[ServerController] no server room text assigned in the server room; using HUD text.");
 
         TMP_Text next = roomText != null ? roomText : hudText;
         if (next == serverText) return;
@@ -345,16 +341,10 @@ public class ServerController : MonoBehaviour {
         serverText.text = "";
     }
 
-    private Transform CacheMask(System.Func<string, GameObject> find, string name, bool keyAcquired) {
-        try {
-            GameObject mask = find(name);
-            if (mask == null) return null;
-            if (keyAcquired) mask.SetActive(false);
-            return mask.transform;
-        } catch (System.Exception e) {
-            Debug.LogWarning($"[ServerController] could not cache '{name}': {e.Message}");
-            return null;
-        }
+    private static Transform CacheMask(GameObject mask, bool keyAcquired) {
+        if (mask == null) return null;
+        if (keyAcquired) mask.SetActive(false);
+        return mask.transform;
     }
 
     public void BeginOpeningScene() {

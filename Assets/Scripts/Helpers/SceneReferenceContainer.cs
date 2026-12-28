@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -43,15 +44,40 @@ public class SceneReferenceContainer : MonoBehaviour
     public TextMeshProUGUI capsuleCountText;
     public GameObject inventoryWindow;
 
+    [Header("Dimension Scenes")]
+    public GameObject portal1B;
+    public GameObject portal2B;
+    public GameObject portal3B;
+    public GameObject maskMaze;
+    public GameObject maskSpace;
+    public GameObject maskIce;
+    public GameObject bossArrival;
+    public GameObject sceneLight;
+    public GameObject spawnContainer;
+    public TextMeshPro serverRoomText;
+
     public static SceneReferenceContainer Local { get; private set; }
+
+    private static readonly Dictionary<UnityEngine.SceneManagement.Scene, SceneReferenceContainer> dimensions = new Dictionary<UnityEngine.SceneManagement.Scene, SceneReferenceContainer>();
+    private UnityEngine.SceneManagement.Scene dimension;
+
+    public static SceneReferenceContainer For(UnityEngine.SceneManagement.Scene scene) {
+        return dimensions.TryGetValue(scene, out SceneReferenceContainer references) ? references : null;
+    }
 
     void Awake()
     {
+        if (SceneManager.IsDimension(gameObject.scene.name)) {
+            dimension = gameObject.scene;
+            dimensions[dimension] = this;
+            return;
+        }
         Local = this;
     }
 
     void OnDestroy()
     {
         if (Local == this) Local = null;
+        if (For(dimension) == this) dimensions.Remove(dimension);
     }
 }
