@@ -64,12 +64,13 @@ public class CollisionControl : NetworkBehaviour
 
     private bool StepLocal()
     {
+        PhysicsScene physics = (localShooter != null ? localShooter.gameObject : gameObject).scene.GetPhysicsScene();
         Vector3 pos   = transform.position;
         Vector3 delta = pos - localPrevPos;
         float   dist  = delta.magnitude;
         localTime += Time.deltaTime;
 
-        bool hit = dist > 0f && BulletManager.RaycastSkippingShooter(localPrevPos, delta / dist, dist, localMask, localShooter, out _);
+        bool hit = dist > 0f && BulletManager.RaycastSkippingShooter(physics, localPrevPos, delta / dist, dist, localMask, localShooter, out _);
         localPrevPos = pos;
 
         if (hit || localTime > BulletManager.MaxBulletLifetime || (pos - localOrigin).magnitude > localMaxRange)
