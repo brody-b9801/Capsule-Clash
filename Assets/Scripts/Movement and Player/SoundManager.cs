@@ -230,6 +230,39 @@ public class SoundManager : NetworkBehaviour
         BroadcastSound(soundId, position, dimension, excludeClientId);
     }
 
+    [Server]
+    public void PlayBuildSound(int soundId, Vector3 position, string dimension, NetworkConnection builder)
+    {
+        if (dimension != BossDimension)
+        {
+            PlayFromServer(soundId, position, dimension);
+            return;
+        }
+        if (IsValidId(soundId) && builder != null && builder.IsActive)
+            TargetSound(builder, soundId, position);
+    }
+
+    [TargetRpc]
+    void TargetSound(NetworkConnection conn, int soundId, Vector3 position)
+    {
+        PlayLocal(soundId, position);
+    }
+
+    public AudioSource PlayBuildProgress(Transform build, string dimension, int builderClientId, float duration)
+    {
+        if (!IsValidId(SoundId.BuildInProgress) || CurrentDimension() != dimension) return null;
+        if (dimension == BossDimension && (LocalConnection == null || LocalConnection.ClientId != builderClientId)) return null;
+
+        AudioSource source = new GameObject("BuildProgressSound").AddComponent<AudioSource>();
+        source.transform.SetParent(build, false);
+        source.spatialBlend = 1f;
+        source.clip = sounds[SoundId.BuildInProgress];
+        source.volume = SoundId.VolumeOf(SoundId.BuildInProgress);
+        source.Play();
+        Destroy(source.gameObject, duration);
+        return source;
+    }
+
     [ServerRpc(RequireOwnership = false)]
     void RequestSound(int soundId, Vector3 position, string dimension, NetworkConnection conn = null)
     {
