@@ -12,6 +12,7 @@ public class DeselectOnClick : MonoBehaviour, IPointerUpHandler
     {
         button = GetComponent<Button>();
         button.onClick.AddListener(Deselect);
+        if (GetComponent<ButtonHoverScale>() == null) gameObject.AddComponent<ButtonHoverScale>();
     }
 
     void OnDestroy()
