@@ -210,6 +210,11 @@ public class MenuHandler : MonoBehaviour
         browserOpen = false;
     }
 
+    private static void PlayMenuSound(int soundId)
+    {
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(soundId);
+    }
+
     public void settingsClicked()
     {
         startScreen.SetActive(false);
@@ -218,6 +223,7 @@ public class MenuHandler : MonoBehaviour
 
     public void settingsBack()
     {
+        PlayMenuSound(SoundId.MenuClose);
         startScreen.SetActive(true);
         SettingsScreen.SetActive(false);
     }
@@ -230,6 +236,7 @@ public class MenuHandler : MonoBehaviour
 
     public void instructionsBack()
     {
+        PlayMenuSound(SoundId.MenuClose);
         startScreen.SetActive(true);
         instructions.SetActive(false);
     }

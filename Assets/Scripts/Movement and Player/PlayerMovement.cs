@@ -80,6 +80,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     public float newVelocityY;
     private bool groundedPrev; 
     private bool pendingLanding; 
+    private float airTime;
+    private const float MinLandSoundAirTime = 0.2f;
     private float jumpBufferTimer;
     private ServerOutput simState;
     private float SimDelta => (float)TimeManager.TickDelta;
@@ -170,6 +172,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     public int hitCount = 0;
     public GameObject respawnScreen;
     public bool dead => simState.dead;
+    public bool onSand() => simState.onSand;
+    public bool onIce() => simState.onIce;
     private bool unstuckFail = false;
     private float lastGroundedHeight;
     private float sideTilt;
@@ -180,10 +184,12 @@ public class PlayerMovement : TickNetworkBehaviour {
     [SerializeField] private float walkAnimTune = 1f;
     [SerializeField] private float jumpAnimTune = 1f;
     [SerializeField] private float shootAnimTune = 1f;
+    [SerializeField] private float shootShakeMultiplier = 1.25f;
+    [SerializeField] private float kickbackMultiplier = 1.5f;
     [SerializeField] private float turnAnimTune = 1f;
     [SerializeField] private float sidewaysAnimTune = 1f;
     [SerializeField] private float breatheAnimTune = 1f;
-    [SerializeField] private float aimBreatheScale = 0.3f;
+    [SerializeField] private float aimBreatheScale = 0f;
     private float breatheAimScale = 1f;
     [SerializeField] private Material selfMaterial;
     public float elapsedHealTime;
@@ -728,6 +734,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         SetMatchCondition(!inCombatScene);
         if (destination == bossArrival) FaceDirection(bossArrival.eulerAngles.y);
         if (firstSpawn) StartCoroutine(PlaySpawnTeleportAnimation());
+        else if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.TeleportArrival);
     }
 
     private IEnumerator ArriveWhenHostReady(Scene scene) {
@@ -750,6 +757,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         }
         RetroDither.isTeleporting = true;
         HealthController.tpAnim = true;
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.TeleportArrival);
     }
 
     private GameObject GetArrivalPortal(string portalName) {
@@ -967,6 +975,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         public bool groundedPrev;
         public bool isGrounded;
         public bool onIce;
+        public bool onSand;
         public Vector3 floorNormal;
         public bool sprintingPrev;
         public bool sprintInputPrev;
@@ -1078,6 +1087,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         result.groundedPrev = result.isGrounded;
         result.sprintingPrev = result.isSprinting;
         result.onIce = false;
+        result.onSand = false;
 
 
         var groundedPair = isGround();
@@ -1090,6 +1100,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
         wishDir = ComputeWishDir(input, result);
         SetExtraneousStates(input, ref result);
+        LandSoundCheck(result);
         if (result.currDimension == "Ice") setFrictionIce(ref result);
         else ApplyDimensionPhysics(desertInfo, ref result); 
         UpdateMovementVector(input, ref result);
@@ -1183,11 +1194,24 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (IsOwner) percentAccelerated = Mathf.Clamp01(new Vector3(result.movement.x, 0, result.movement.z).magnitude / (targetSpeed * 0.8f));
     }
 
+    private void LandSoundCheck(ServerOutput result) {
+        if (!IsOwner || _simReplaying) return;
+        if (!result.isGrounded) {
+            airTime += SimDelta;
+            return;
+        }
+        if (airTime >= MinLandSoundAirTime && !dead && SoundManager.Local != null)
+            SoundManager.Local.PlayLand(transform.position, result.onSand, result.onIce);
+        airTime = 0f;
+    }
+
     private void GetJumpAndGravityVector(MoveInput input, ref ServerOutput result) {
         //if (input.Space) serverController.TryFeed();
         float newVelocityY;
         if (result.jumpBufferTimer > 0f && result.isGrounded && canJump.Value) {
             result.jumpBufferTimer = 0f;
+            if (IsOwner && !_simReplaying && SoundManager.Local != null)
+                SoundManager.Local.PlayJump(transform.position, result.onSand, result.onIce);
 
             float slopeCarry = result.movement.y > 0f ? result.movement.y / 1.5f : result.movement.y / 6f;
             if (simState.currDimension == "Maze")
@@ -1257,6 +1281,7 @@ public class PlayerMovement : TickNetworkBehaviour {
                     }
                 }
                 if (_hitNames.Contains("Sand") && noStep) result.stepOffset = 0;
+                result.onSand = floorCollider != null && floorCollider.name.StartsWith("Sand");
             } else if (simState.currDimension == "Ice") {
                 bool onBuild = floorCollider != null
                     && (floorCollider.CompareTag("Ramp") || floorCollider.CompareTag("Floor") || floorCollider.CompareTag("Wall"));
@@ -1286,6 +1311,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     private void HandleDashing(MoveInput input, ref ServerOutput result) {
         if (input.Space && canDash.Value && result.dashNum > 0 && !result.isGrounded) {
             HealthController.noFDAnim = true;
+            if (IsOwner && !_simReplaying && SoundManager.Local != null)
+                SoundManager.Local.Play(SoundId.Dash, transform.position);
             result.dashNum--;
             Vector3 lookForward = Quaternion.Euler(input.Pitch, input.Yaw, 0f) * Vector3.forward;
             result.dashVector = Vector3.Project(result.dashVector, lookForward * dashForce)
@@ -1318,6 +1345,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     {
         if (result.launch) {
             result.launch = false;
+            if (IsOwner && !_simReplaying && SoundManager.Local != null)
+                SoundManager.Local.Play(SoundId.Dash, transform.position);
             result.verticalVelocity = launchForce;
             result.jumpedLast = true;
             resetPrev = false;
@@ -1493,6 +1522,8 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (sceneManager.TryGetActiveScene(name, out Scene loaded)) {
             if (sceneManager.Hosting) StartCoroutine(ArriveNextFrame(loaded));
             else OnSceneLoadedAsOwner(loaded, LoadSceneMode.Additive);
+            PlayDepartureSound();
+            OnSceneLoadedAsOwner(loaded, LoadSceneMode.Additive);
             return;
         }
         if (!sceneManager.LoadScene(name)) {
@@ -1502,6 +1533,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             return;
         }
 
+        PlayDepartureSound();
         RetroDither.isTeleporting = true;
         simState.controllerEnabled = false;
         transferTimeout = StartCoroutine(sceneManager.TransferTimeout(name, () => {
@@ -1517,6 +1549,10 @@ public class PlayerMovement : TickNetworkBehaviour {
         yield return null;
         arrivalPending = false;
         OnSceneLoadedAsOwner(scene, LoadSceneMode.Additive);
+    }
+  
+    private void PlayDepartureSound() {
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.TeleportDeparture);
     }
 
     private void VelocityResetCheck(Vector3 hitNormal) {
@@ -1602,6 +1638,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
     public void Die() {
         if (!IsOwner || dead) return;
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Death);
         simState.controllerEnabled = false;
         simState.dead = true;
         ServerSetDead();
@@ -1648,6 +1685,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         }
         dashFOV = 0f;
         pendingLanding = false;
+        airTime = 0f;
         currentCameraRotationX = 0f;
         FaceDirection(spawnYaw);
 
@@ -1670,6 +1708,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             Local.StartCoroutine(Local.serverController.StartFirstKillScene());
 
         Local.killCount++;
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Kill);
         HealthController.healAnim = true;
         SaveSystem.SavePlayerData();
     }
@@ -1684,6 +1723,8 @@ public class PlayerMovement : TickNetworkBehaviour {
 
     private bool HandleTeleportation(Transform destination, DimensionInfo target, float heightOffset = 3f) {
         if (!hostScenesLoaded.Value) return false;
+        Vector3 departure = transform.position;
+        string departureDimension = simState.currDimension;
         characterController.enabled = false;
         if (global::SceneManager.Instance.InCombatScene && combatSceneLight != null)
             combatSceneLight.transform.localScale = (target.name == "Desert") ? Vector3.one * 150f : Vector3.zero;
@@ -1700,7 +1741,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
         simState.currDimension = target.name;
         simState.currDimension = target.name;
-        TeleportServer(simState.position, target.name);
+        TeleportServer(simState.position, target.name, departure, departureDimension);
         playerCamera.farClipPlane = target.farClip;
         if (target.skybox != null) {
             RenderSettings.skybox = target.skybox;
@@ -1731,13 +1772,18 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     [ServerRpc]
-    private void TeleportServer(Vector3 position, string dimensionName)
+    private void TeleportServer(Vector3 position, string dimensionName, Vector3 departure, string departureDimension)
     {
         if (placeRoutine != null) StopCoroutine(placeRoutine);
         placeRoutine = null;
         string sceneName = GetDimensionInfo(dimensionName).scene;
         bool sceneReady = global::SceneManager.Instance.TryGetHostScene(sceneName, out Scene hostScene);
 
+        if (SoundManager.Local != null)
+        {
+            SoundManager.Local.PlayFromServer(SoundId.TeleportDeparture, departure, departureDimension, Owner.ClientId);
+            SoundManager.Local.PlayFromServer(SoundId.TeleportArrival, position, dimensionName, Owner.ClientId);
+        }
         characterController.enabled = false;
         transform.position = position;
         if (sceneReady) EnterHostScene(hostScene);
@@ -1970,6 +2016,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         }
         healParticles.healing = false;
         if (DamageControl.Local != null) DamageControl.Local.ServerHeal();
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Heal);
         HealthController.healAnim = true;
     }
 
@@ -2160,8 +2207,8 @@ public class PlayerMovement : TickNetworkBehaviour {
             //playerCamera.gameObject.transform.position = transform.position + new Vector3(.5f * Mathf.Sin(Camera.main.transform.eulerAngles.y * Mathf.Deg2Rad), .75f, .5f * Mathf.Cos(Camera.main.transform.eulerAngles.y * Mathf.Deg2Rad)) + landingCameraOffset;
             playerCamera.gameObject.transform.position = SmoothedTickPosition() + new Vector3(0, .75f, 0) + landingCameraOffset + 0.4f * transform.forward;
             if (!Shooting.Local.reloading) {
-                Vector3 shootOffset = new Vector3((-Shaker.yRot - Shaker.zRot) / 500, Shaker.easedRotationChange / 125, -Shaker.easedRotationChange / 250) * shootAnimTune;
-                akm.localPosition += akm.parent.InverseTransformVector(shootOffset);
+                Vector3 shootOffset = new Vector3((-Shaker.yRot - Shaker.zRot) / 500 * shootShakeMultiplier, Shaker.easedRotationChange / 125 * shootShakeMultiplier, -Shaker.easedRotationChange / 250 * kickbackMultiplier) * shootAnimTune;
+                akm.localPosition += akm.parent.InverseTransformVector(playerCamera.transform.TransformDirection(shootOffset));
             }
         } else if (dead) {
             playerCamera.gameObject.transform.position = new Vector3(0, -5, 0);
@@ -2177,8 +2224,8 @@ public class PlayerMovement : TickNetworkBehaviour {
                     turnAnimTune * -1.2f * gunYRot + 2.1f * sideTilt * sidewaysAnimTune);
         } else {
                 playerCamera.gameObject.transform.localEulerAngles = new Vector3(
-                    breatheTune * BreathingAnim.yVal * -10 + currentCameraRotationX - Shaker.easedRotationChange,
-                    currentCameraRotationY + Shaker.yRot * shootAnimTune,
+                    breatheTune * BreathingAnim.yVal * -10 + currentCameraRotationX - Shaker.easedRotationChange - Mathf.Abs(walkingShake.newY) * 10f * walkAnimTune,
+                    currentCameraRotationY + Shaker.yRot * shootAnimTune + 2.5f * walkingShake.newX * walkAnimTune,
                     shootAnimTune * Shaker.zRot + -1.2f * gunYRot * turnAnimTune + 2.1f * sideTilt * sidewaysAnimTune);
         }
 
@@ -2205,9 +2252,9 @@ public class PlayerMovement : TickNetworkBehaviour {
             lerpingAimDone = false;
 
                 gunThing.localPosition = new Vector3(
-                    Mathf.Clamp((Shaker.yRot + Shaker.zRot) * 1000000000f, -0.00125f, 0.00125f) * shootAnimTune - aimVectorPos.x,
-                    Shaker.easedRotationChange / 100f * shootAnimTune - aimVectorPos.y,
-                    -Shaker.easedRotationChange / 75f * shootAnimTune - aimVectorPos.z);
+                    Mathf.Clamp((Shaker.yRot + Shaker.zRot) * 1000000000f, -0.00125f, 0.00125f) * shootShakeMultiplier * shootAnimTune - aimVectorPos.x,
+                    Shaker.easedRotationChange / 100f * shootShakeMultiplier * shootAnimTune - aimVectorPos.y,
+                    -Shaker.easedRotationChange / 75f * kickbackMultiplier * shootAnimTune - aimVectorPos.z);
         } else {
                 gunThing.localPosition = new Vector3(-aimVectorPos.x, -aimVectorPos.y, -aimVectorPos.z);
         }
@@ -2240,6 +2287,15 @@ public class PlayerMovement : TickNetworkBehaviour {
                 -walkingShake.newX * 5.25f * walkAnimTuneGun + walkVectorRot.y * walkAnimTuneGun + gunYRot * turnAnimTune * 0.6f,
                 walkingShake.newX * 2.25f * walkAnimTuneGun + walkVectorRot.z * walkAnimTuneGun + sideTilt * sidewaysAnimTune * 1.5f);
                 akm.localEulerAngles += rotOffset;
+        } else {
+            akm.localPosition += new Vector3(
+                walkingShake.newX * (SprintGunPose ? 0.06f : 0.015f) * walkAnimTuneGun,
+                Mathf.Abs(walkingShake.newY) * (SprintGunPose ? 0.045f : 0.03f) * walkAnimTuneGun,
+                Mathf.Abs(walkingShake.newY) * 0.03f * walkAnimTuneGun);
+            akm.localEulerAngles += new Vector3(
+                Mathf.Abs(walkingShake.newY) * 16.5f * walkAnimTuneGun,
+                -walkingShake.newX * 5.25f * walkAnimTuneGun,
+                walkingShake.newX * 2.25f * walkAnimTuneGun + sideTilt * sidewaysAnimTune * 1.5f);
         }
 
         if (rotationX != 0)

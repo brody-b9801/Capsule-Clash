@@ -5,6 +5,7 @@ using UnityEngine;
 using FishNet;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using GameKit.Dependencies.Utilities;
 
 public class ObjectSpawner : NetworkBehaviour
 {
@@ -15,6 +16,8 @@ public class ObjectSpawner : NetworkBehaviour
     [SerializeField] private Transform player;
     public GameObject breakParticlesRef;
     public GameObject ground;
+
+    private const float ResetSoundAreaSize = 15f;
 
     private float gridSize = 5f;
     private readonly SyncVar<float> _buildNum = new SyncVar<float>(25f);
@@ -129,11 +132,15 @@ public class ObjectSpawner : NetworkBehaviour
         if (go.GetComponent<NetworkObject>() != null)
             ServerManager.Spawn(go, null, gameObject.scene);
 
+        PlayerMovement movement = GetComponent<PlayerMovement>();
+        if (movement != null && go.TryGetComponent(out BuildHealth buildHealth) && buildHealth.IsSpawned)
+            buildHealth.StartBuildSounds(movement.currDimension, Owner);
+
         return go;
     }
 
     [Server]
-    private void DespawnBuild(GameObject obj)
+    private void DespawnBuild(GameObject obj, bool playSound = true)
     {
         if (obj == null) return;
 
@@ -141,6 +148,13 @@ public class ObjectSpawner : NetworkBehaviour
 
         ObjectSpawner sender = SpawnerInScene(obj.scene);
         if (sender != null) sender.RpcBreakParticles(obj.transform.position, obj.transform.rotation, obj.scene.name);
+        BoxCollider buildBox = obj.GetComponent<BoxCollider>();
+        Vector3 meshBoundCenter = obj.transform.TransformPoint(buildBox.center);
+        Vector3 meshScale = Vector3.Scale(buildBox.size, obj.transform.lossyScale);
+
+        RpcBreakParticles(meshBoundCenter, obj.transform.rotation, meshScale);
+        if (playSound && obj.TryGetComponent(out BuildHealth buildHealth))
+            buildHealth.PlayBrokenSound(meshBoundCenter);
 
         if (obj.TryGetComponent(out NetworkObject nob) && nob.IsSpawned)
             ServerManager.Despawn(obj);
@@ -166,8 +180,21 @@ public class ObjectSpawner : NetworkBehaviour
     private void RpcBreakParticles(Vector3 pos, Quaternion rot, string sceneName)
     {
         if (!global::SceneManager.IsShown(sceneName)) return;
-        if (breakParticlesRef != null)
-            Instantiate(breakParticlesRef, pos, rot);
+        if (breakParticlesRef == null) return;
+        GameObject particles = Instantiate(breakParticlesRef, pos, rot);
+
+        foreach (ParticleSystem ps in particles.GetComponentsInChildren<ParticleSystem>())
+        {
+            ParticleSystem.ShapeModule shape = ps.shape;
+
+            if (!shape.enabled || (shape.shapeType != ParticleSystemShapeType.Box && shape.shapeType != ParticleSystemShapeType.BoxShell && shape.shapeType != ParticleSystemShapeType.BoxEdge)) continue;
+
+            ps.GetComponent<ParticleSystemRenderer>().alignment = ParticleSystemRenderSpace.View;
+            Vector3 psScale = ps.transform.lossyScale;
+            shape.rotation = (Quaternion.Inverse(ps.transform.rotation) * rot * Quaternion.Euler(new Vector3(0, 0, 0))).eulerAngles;
+            shape.scale = new Vector3(scale.x / psScale.x, scale.y / psScale.y, shape.scale.z / psScale.z);
+            //Debug.LogError($"Break particles paused: {ps.name} | Shape rotation: {shape.rotation} | Shape scale: {shape.scale}", ps);
+        }
     }
 
     private void Update()
@@ -628,10 +655,13 @@ public void DestroyAllBuilds()
     List<GameObject> toDestroy = new List<GameObject>(playerSpawnedObjects);
     toDestroy.Sort((a, b) => a.transform.position.y.CompareTo(b.transform.position.y));
 
+    HashSet<(string, Vector3Int)> soundAreas = new HashSet<(string, Vector3Int)>();
     foreach (var obj in toDestroy)
     {
-        if (obj != null)
-            DespawnBuild(obj);
+        if (obj == null) continue;
+        string dimension = obj.TryGetComponent(out BuildHealth buildHealth) ? buildHealth.Dimension : null;
+        Vector3Int area = Vector3Int.RoundToInt(obj.transform.position / ResetSoundAreaSize);
+        DespawnBuild(obj, soundAreas.Add((dimension, area)));
     }
 
     playerSpawnedObjects.Clear();

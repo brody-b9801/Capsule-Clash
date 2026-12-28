@@ -107,6 +107,30 @@ public class ReloadAnimation : MonoBehaviour
         SetCasingVisible(false);
     }
 
+    public void MagOut()
+    {
+        if (Shooting.Local == null || Shooting.Local.currentGun == Shooting.currGun.Shotgun) return;
+        PlayReloadSound(SoundId.MagRemove);
+    }
+
+    public void MagIn()
+    {
+        if (Shooting.Local == null || Shooting.Local.currentGun == Shooting.currGun.Shotgun) return;
+        PlayReloadSound(SoundId.MagInsert);
+    }
+
+    public void LoadCapsule()
+    {
+        if (Shooting.Local == null || Shooting.Local.currentGun != Shooting.currGun.Shotgun) return;
+        PlayReloadSound(SoundId.CartridgeInsert);
+    }
+
+    private void PlayReloadSound(int soundId)
+    {
+        if (SoundManager.Local == null) return;
+        SoundManager.Local.Play(soundId, Shooting.Local.transform.position);
+    }
+
     void LateUpdate()
     {
         if (!pendingSkip) return;

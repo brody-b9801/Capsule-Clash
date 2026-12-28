@@ -44,6 +44,7 @@ public class DamageControl : NetworkBehaviour
 
     [SerializeField] private int damage = 18;
     [SerializeField] private float maxSpawnProtectionTime = 15f;
+    [SerializeField] private ParticleSystem deathParticles;
 
     private Coroutine spawnProtectionFailsafe;
     private Coroutine teleportProtectionRoutine;
@@ -224,7 +225,15 @@ public class DamageControl : NetworkBehaviour
             if (victimMovement != null) victimMovement.killHealSync(shooter);
         }
 
+        if (died) PlayDeathSound();
         ApplyDamageFeedback(died);
+    }
+
+    private void PlayDeathSound()
+    {
+        PlayerMovement movement = GetComponent<PlayerMovement>();
+        if (movement == null || SoundManager.Local == null) return;
+        SoundManager.Local.PlayFromServer(SoundId.Death, transform.position, movement.currDimension, Owner.ClientId);
     }
 
     [ObserversRpc]
@@ -235,6 +244,7 @@ public class DamageControl : NetworkBehaviour
 
         if (died)
         {
+            Instantiate(deathParticles, transform.position, Quaternion.identity);
             PlayerMovement victimMovement = GetComponent<PlayerMovement>();
             if (victimMovement != null) victimMovement.Die();
         }
