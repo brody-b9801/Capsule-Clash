@@ -281,9 +281,16 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     private MoveInput BuildMoveInput() {
+        bool frozen = ServerController.serverAnimationPlaying;
+        if (frozen) {
+            _horizontal = 0f;
+            _vertical = 0f;
+            _jump = false;
+        }
         MoveInput input = new MoveInput(_horizontal, _vertical, _jump,
-            Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift), isAiming,
-            Input.GetKey(KeyCode.Q), _respawn, currentCameraRotationY, currentCameraRotationX);
+            !frozen && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)), !frozen && isAiming,
+            !frozen && Input.GetKey(KeyCode.Q), _respawn, currentCameraRotationY, currentCameraRotationX);
+        input.Frozen = frozen;
         input.SpeedMultiplier = PlayerMovement.Local.Upgrades.speedMultiplier.Value;
         input.JumpMultiplier = PlayerMovement.Local.Upgrades.jumpMultiplier.Value;
         input.DashForceMultiplier = PlayerMovement.Local.Upgrades.dashForceMultiplier.Value;
@@ -1043,6 +1050,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         public float DashRegenMultiplier;
         public float StaminaRegenMultiplier;
         public bool CanSprint;
+        public bool Frozen;
 
         private uint _tick;
 
@@ -1082,6 +1090,14 @@ public class PlayerMovement : TickNetworkBehaviour {
 
         var respawnCheck = CheckRespawn(input, result, state);
         if (respawnCheck.respawned) return respawnCheck.newSimState;
+
+        if (input.Frozen) {
+            result.movement = Vector3.zero;
+            result.dashVector = Vector3.zero;
+            result.shotBoost = Vector3.zero;
+            result.jumpBufferTimer = 0f;
+            result.verticalVelocity = Mathf.Min(result.verticalVelocity, 0f);
+        }
 
         result.position = transform.position;
         result.groundedPrev = result.isGrounded;
