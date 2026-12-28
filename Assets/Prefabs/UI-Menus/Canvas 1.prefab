@@ -896,7 +896,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playHover: 1
   playClick: 1
   isCloseButton: 0
 --- !u!114 &6461404510417246387
@@ -1110,7 +1109,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playHover: 1
   playClick: 1
   isCloseButton: 0
 --- !u!114 &1002810296725332483
@@ -1283,7 +1281,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playHover: 1
   playClick: 1
   isCloseButton: 0
 --- !u!114 &5202798327116866057
@@ -1571,8 +1568,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playHover: 1
-  playClick: 0
+  playClick: 1
   isCloseButton: 0
 --- !u!114 &1012485909591348907
 MonoBehaviour:
@@ -1744,7 +1740,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playHover: 1
   playClick: 1
   isCloseButton: 0
 --- !u!114 &835803739929314311

@@ -1018,7 +1018,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playHover: 1
   playClick: 0
   isCloseButton: 1
 --- !u!114 &102947139
@@ -8176,7 +8175,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playHover: 1
   playClick: 0
   isCloseButton: 1
 --- !u!114 &297676568
@@ -12754,10 +12752,6 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1805452668}
     m_Modifications:
-    - target: {fileID: 5247442338601590422, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
-      propertyPath: playClick
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 1340296215368068447, guid: 4b26ef6c30b044a4fab06b155ab6f08f, type: 3}
       propertyPath: m_text
       value: 'Credits
@@ -15551,7 +15545,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playHover: 1
   playClick: 1
   isCloseButton: 1
 --- !u!114 &1079895248
@@ -21017,7 +21010,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: f22cb276add83264aa2f11e3ecbee346, type: 3}
   - {fileID: 8300000, guid: 18e9119ef026b48499f10fda8cb1fb8f, type: 3}
   - {fileID: 8300000, guid: 7bbda4485b67693439ef4c5f7c560b5a, type: 3}
-  - {fileID: 8300000, guid: 55a3a6acbd1bc6349814886433a0b4b6, type: 3}
+  - {fileID: 8300000, guid: fd8722e699e64e4e912e450981bd4223, type: 3}
   - {fileID: 8300000, guid: 49173df5a7cf98349a7ac22fa2516138, type: 3}
   - {fileID: 8300000, guid: 3e63837ef498caf4dbc828543778f111, type: 3}
   - {fileID: 8300000, guid: 71a8289a40f776145bcdab9909ed40d9, type: 3}
@@ -21119,8 +21112,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: cbcb57a29a7007046ac34b5829fcf4a2, type: 3}
   - {fileID: 8300000, guid: 25049c99a49265643af5a76360ae0588, type: 3}
   - {fileID: 8300000, guid: 2cc5fcaf04dab7d4eb970aa9b5826f32, type: 3}
-  - {fileID: 8300000, guid: 5efe7e8da212005439ca38f9d1208e4d, type: 3}
-  - {fileID: 8300000, guid: a9195d3b8dbaef940af4175ce12d10e3, type: 3}
+  - {fileID: 8300000, guid: 7c39d2cbd79a47bd9ab875959432fc9a, type: 3}
+  - {fileID: 8300000, guid: b596178723864b4db305fc07bbfd0c4f, type: 3}
   maxRequestRate: 20
   maxRequestDistance: 10
 --- !u!114 &1892289679
@@ -21375,7 +21368,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playHover: 1
   playClick: 1
   isCloseButton: 1
 --- !u!114 &1933163531

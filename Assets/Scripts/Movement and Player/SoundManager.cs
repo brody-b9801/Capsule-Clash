@@ -13,6 +13,13 @@ public class SoundManager : NetworkBehaviour
     [SerializeField] AudioClip[] sounds;
     [SerializeField] float maxRequestRate = 30f;
     [SerializeField] float maxRequestDistance = 15f;
+    [SerializeField, Range(0f, 0.5f)] float tokenPitchVariation = 0.1f;
+    [SerializeField, Range(0f, 1f)] float tokenDistortion = 0f;
+    [SerializeField, Range(0f, 1f)] float redTokenDistortion = 0.7f;
+    [SerializeField] float tokenFullVolumeDistance = 10f;
+
+    AudioSource tokenSource;
+    AudioDistortionFilter tokenFilter;
 
     readonly Dictionary<NetworkConnection, Queue<float>> rateLimitMap = new Dictionary<NetworkConnection, Queue<float>>();
 
@@ -98,7 +105,9 @@ public class SoundManager : NetworkBehaviour
         Set(SoundId.BuildBroken, SfxRoot + "SFX_Wood Wall Build Destroyed.wav");
         Set(SoundId.Heal, LicensedRoot + "852189__hotpin7__status-effecthealing.wav");
         Set(SoundId.Death, LicensedRoot + "death.mp3");
-        Set(SoundId.Teleport, LicensedRoot + "150950__outroelison__teleport.mp3");
+        Set(SoundId.TeleportDeparture, LicensedRoot + "depart.mp3");
+        Set(SoundId.TeleportArrival, LicensedRoot + "arrive.mp3");
+        Set(SoundId.ServerToken, LicensedRoot + "token.wav");
         Set(SoundId.ButtonHover, UiRoot + "Swipe - 1.wav");
         Set(SoundId.ButtonClick, LicensedRoot + "click.mp3");
         Set(SoundId.MenuOpen, UiRoot + "Popup Open - 1.wav");
@@ -181,6 +190,25 @@ public class SoundManager : NetworkBehaviour
         source.spatialBlend = 0f;
         source.PlayOneShot(clip, SoundId.VolumeOf(soundId));
         Destroy(source.gameObject, clip.length);
+    }
+
+    public void PlayServerToken(bool isRed, Vector3? position = null)
+    {
+        if (!IsValidId(SoundId.ServerToken)) return;
+        if (tokenSource == null)
+        {
+            tokenSource = new GameObject("ServerTokenSound").AddComponent<AudioSource>();
+            tokenSource.transform.SetParent(transform, false);
+            tokenSource.playOnAwake = false;
+            tokenSource.dopplerLevel = 0f;
+            tokenFilter = tokenSource.gameObject.AddComponent<AudioDistortionFilter>();
+        }
+        tokenSource.spatialBlend = position.HasValue ? 1f : 0f;
+        tokenSource.minDistance = tokenFullVolumeDistance;
+        if (position.HasValue) tokenSource.transform.position = position.Value;
+        tokenFilter.distortionLevel = isRed ? redTokenDistortion : tokenDistortion;
+        tokenSource.pitch = 1f + UnityEngine.Random.Range(-tokenPitchVariation, tokenPitchVariation);
+        tokenSource.PlayOneShot(sounds[SoundId.ServerToken], SoundId.VolumeOf(SoundId.ServerToken));
     }
 
     public void Play(int soundId, Vector3 position)

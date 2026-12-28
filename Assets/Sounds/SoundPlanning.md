@@ -45,11 +45,13 @@
 * Death (N) - death.mp3
 
 ## Dimensions
-* Teleport (N) - Assets\Sounds\Licensed Sounds\150950__outroelison__teleport.mp3
+* Teleport departure (N) - Assets/Sounds/Licensed Sounds/depart.mp3
+* Teleport arrival (N) - Assets/Sounds/Licensed Sounds/arrive.mp3
+* Server token generated (L) - Assets/Sounds/Licensed Sounds/token.wav (trimmed from driken5482-retro-blip-2-236668.mp3) (random pitch, more distortion on red text)
 * Ambient loops: desert wind, space hum, ice blizzard, boss drone (L, looping AudioSource) (We'll do this later)
 
 ## UI
-* Button hover (L) - Assets/Sounds/Licensed Sounds/JDSherbert - Ultimate UI SFX Pack (FREE)/Stereo/wav (HD)/JDSherbert - Ultimate UI SFX Pack - Swipe - 1.wav
+* Button hover (L) - removed
 * Button clicked (L) - click.mp3
 * In-game menu (inventory, upgrades)/Menu popup (credits, instructions, settings, ect.) Opened (L) - Assets/Sounds/Licensed Sounds/JDSherbert - Ultimate UI SFX Pack (FREE)/Stereo/wav (HD)/JDSherbert - Ultimate UI SFX Pack - Popup Open - 1.wav
 * In-game menu closed/Cancel/Back/Exit (L) - Assets/Sounds/Licensed Sounds/JDSherbert - Ultimate UI SFX Pack (FREE)/Stereo/wav (HD)/JDSherbert - Ultimate UI SFX Pack - Popup Close - 1.wav

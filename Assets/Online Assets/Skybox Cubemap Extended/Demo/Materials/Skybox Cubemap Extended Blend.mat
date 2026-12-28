@@ -31,7 +31,7 @@ Material:
     - _Exposure: 1
     - _FogHeight: 0.9
     - _FogIntensity: 0.5
-    - _FogPosition: 0.5
+    - _FogPosition: 0
     - _RotationSpeed: 2
     m_Colors:
     - _TintColor: {r: 0.42138356, g: 0.42138356, b: 0.42138356, a: 1}

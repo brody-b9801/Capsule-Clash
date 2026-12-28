@@ -93,7 +93,6 @@ public class StartScreen : MonoBehaviour
 
     public void OpenCredits() 
     {
-        PlayMenuSound(SoundId.MenuOpen);
         credits.SetActive(true);
     }
 
