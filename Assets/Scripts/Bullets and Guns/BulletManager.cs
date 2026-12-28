@@ -143,7 +143,6 @@ public class BulletManager : NetworkBehaviour
                     SetDamageCross(bulletData.shooter.Owner);
             }
             impactPrefabInstance(hit.point, hit.normal, bulletData.bulletObject.gameObject.scene.name);
-            impactPrefabInstance(hit.point, hit.normal);
             PlayImpactSound(bulletData.shooter, hit.point);
             bulletData.hitPrev = true;
         }

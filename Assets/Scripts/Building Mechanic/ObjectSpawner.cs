@@ -146,13 +146,12 @@ public class ObjectSpawner : NetworkBehaviour
 
         _claimedCells.Remove(new BuildCell(obj.scene, obj.transform.position, obj.tag, obj.transform.eulerAngles.y));
 
-        ObjectSpawner sender = SpawnerInScene(obj.scene);
-        if (sender != null) sender.RpcBreakParticles(obj.transform.position, obj.transform.rotation, obj.scene.name);
         BoxCollider buildBox = obj.GetComponent<BoxCollider>();
         Vector3 meshBoundCenter = obj.transform.TransformPoint(buildBox.center);
         Vector3 meshScale = Vector3.Scale(buildBox.size, obj.transform.lossyScale);
 
-        RpcBreakParticles(meshBoundCenter, obj.transform.rotation, meshScale);
+        ObjectSpawner sender = SpawnerInScene(obj.scene);
+        if (sender != null) sender.RpcBreakParticles(meshBoundCenter, obj.transform.rotation, meshScale, obj.scene.name);
         if (playSound && obj.TryGetComponent(out BuildHealth buildHealth))
             buildHealth.PlayBrokenSound(meshBoundCenter);
 
@@ -177,7 +176,7 @@ public class ObjectSpawner : NetworkBehaviour
     }
 
     [ObserversRpc(RunLocally = true)]
-    private void RpcBreakParticles(Vector3 pos, Quaternion rot, string sceneName)
+    private void RpcBreakParticles(Vector3 pos, Quaternion rot, Vector3 scale, string sceneName)
     {
         if (!global::SceneManager.IsShown(sceneName)) return;
         if (breakParticlesRef == null) return;
