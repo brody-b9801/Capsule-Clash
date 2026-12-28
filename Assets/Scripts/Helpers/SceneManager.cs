@@ -18,6 +18,7 @@ public class SceneManager : MonoBehaviour {
     public const string SpaceScene = "SpaceScene";
     public const string BossScene = "BossScene";
     private const float TransferTimeoutSeconds = 15f;
+    private const float UnloadDelaySeconds = 1.5f;
     private static readonly string[] DimensionScenes = { DesertScene, SnowScene, MazeScene, SpaceScene, BossScene };
 
     public static SceneManager Instance { get; private set; }
@@ -196,6 +197,26 @@ public class SceneManager : MonoBehaviour {
             if (scene.isLoaded) UnitySceneManager.UnloadSceneAsync(scene);
     }
 
+    private void RetireDimensions() {
+        foreach (Scene scene in loadedScenes.Values) {
+            if (!scene.isLoaded) continue;
+            foreach (GameObject root in scene.GetRootGameObjects()) root.SetActive(false);
+            StartCoroutine(UnloadAfterArrival(scene));
+        }
+        loadedScenes.Clear();
+    }
+
+    private IEnumerator UnloadAfterArrival(Scene scene) {
+        float waited = 0f;
+        while (!Hosting && waited < TransferTimeoutSeconds
+            && (string.IsNullOrEmpty(activeAdditiveScene) || !loadedScenes.ContainsKey(activeAdditiveScene))) {
+            waited += Time.unscaledDeltaTime;
+            yield return null;
+        }
+        yield return new WaitForSecondsRealtime(UnloadDelaySeconds);
+        if (scene.isLoaded) UnitySceneManager.UnloadSceneAsync(scene);
+    }
+
     private void DetachPortals() {
         SceneReferenceContainer references = SceneReferenceContainer.Local;
         if (references == null) return;
@@ -260,7 +281,7 @@ public class SceneManager : MonoBehaviour {
         }
 
         StartCoroutine(LoadSceneRoutine(scene));
-        UnloadDimensions();
+        RetireDimensions();
         activeAdditiveScene = scene;
         return true;
     }
