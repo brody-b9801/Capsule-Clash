@@ -284,6 +284,8 @@ GameObject:
   - component: {fileID: 5158016207274302143}
   - component: {fileID: 7917897916242397274}
   - component: {fileID: 2920869177134985738}
+  - component: {fileID: 5624536334945037568}
+  - component: {fileID: 5247442338601590422}
   m_Layer: 0
   m_Name: StartButton
   m_TagString: Untagged
@@ -350,6 +352,35 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &5624536334945037568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8783928816319921631}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fcadddd5baf41d0b959aec6a8a20dd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverScale: 1.1
+  lerpSpeed: 15
+--- !u!114 &5247442338601590422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8783928816319921631}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playHover: 1
+  playClick: 1
+  isCloseButton: 0
 --- !u!114 &7917897916242397274
 MonoBehaviour:
   m_ObjectHideFlags: 0
