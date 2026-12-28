@@ -250439,6 +250439,65 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2146842438}
   m_Mesh: {fileID: -5495902117074765545, guid: 4f83b54c8f41af14c9b8344da05351ca, type: 3}
+--- !u!1 &1740000001 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5143813541710322554, guid: 74a9a6a9f86a1f043924a443be4b328a, type: 3}
+  m_PrefabInstance: {fileID: 901555169}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1740000002
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1740000003}
+  - component: {fileID: 1740000004}
+  m_Layer: 0
+  m_Name: SceneReferences
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1740000003
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1740000002}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1740000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1740000002}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e569ea0fcba541647a3db1f5642694a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  portal1B: {fileID: 0}
+  portal2B: {fileID: 0}
+  portal3B: {fileID: 0}
+  maskMaze: {fileID: 0}
+  maskSpace: {fileID: 0}
+  maskIce: {fileID: 0}
+  bossArrival: {fileID: 2100000103}
+  sceneLight: {fileID: 1740000001}
+  spawnContainer: {fileID: 0}
+  serverRoomText: {fileID: 1014624929}
 --- !u!1001 &1734205518
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -250509,4 +250568,5 @@ SceneRoots:
   - {fileID: 350642060}
   - {fileID: 901555169}
   - {fileID: 957926607}
+  - {fileID: 1740000003}
   - {fileID: 1734205518}

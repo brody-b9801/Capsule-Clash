@@ -807,6 +807,8 @@ GameObject:
   - component: {fileID: 7662241672106252461}
   - component: {fileID: 6461404510417246387}
   - component: {fileID: 3824842968564535797}
+  - component: {fileID: 7695494894265770258}
+  - component: {fileID: 6606002086114644342}
   m_Layer: 5
   m_Name: RawImage
   m_TagString: Untagged
@@ -868,6 +870,34 @@ MonoBehaviour:
     y: 0
     width: 1
     height: 1
+--- !u!114 &7695494894265770258
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2529989958118752692}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fcadddd5baf41d0b959aec6a8a20dd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverScale: 1.1
+  lerpSpeed: 15
+--- !u!114 &6606002086114644342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2529989958118752692}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playClick: 1
+  isCloseButton: 0
 --- !u!114 &6461404510417246387
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -986,6 +1016,8 @@ GameObject:
   - component: {fileID: 7557253384281831865}
   - component: {fileID: 1002810296725332483}
   - component: {fileID: 3879349917119827015}
+  - component: {fileID: 3964931451831892743}
+  - component: {fileID: 2727325602486094627}
   m_Layer: 5
   m_Name: Button
   m_TagString: Untagged
@@ -1051,6 +1083,34 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 2
+--- !u!114 &3964931451831892743
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3336029401996906391}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fcadddd5baf41d0b959aec6a8a20dd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverScale: 1.1
+  lerpSpeed: 15
+--- !u!114 &2727325602486094627
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3336029401996906391}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playClick: 1
+  isCloseButton: 0
 --- !u!114 &1002810296725332483
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1132,6 +1192,8 @@ GameObject:
   - component: {fileID: 3745080503755269349}
   - component: {fileID: 5202798327116866057}
   - component: {fileID: 7380672693926677756}
+  - component: {fileID: 5237208191501591149}
+  - component: {fileID: 7142124473697144960}
   m_Layer: 5
   m_Name: RawImage (3)
   m_TagString: Untagged
@@ -1193,6 +1255,34 @@ MonoBehaviour:
     y: 0
     width: 1
     height: 1
+--- !u!114 &5237208191501591149
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3363488534918139623}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fcadddd5baf41d0b959aec6a8a20dd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverScale: 1.1
+  lerpSpeed: 15
+--- !u!114 &7142124473697144960
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3363488534918139623}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playClick: 1
+  isCloseButton: 0
 --- !u!114 &5202798327116866057
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1385,6 +1475,8 @@ GameObject:
   - component: {fileID: 4581025793296930285}
   - component: {fileID: 1012485909591348907}
   - component: {fileID: 4506473130731119832}
+  - component: {fileID: 1239860067930402088}
+  - component: {fileID: 8787797665337263065}
   m_Layer: 5
   m_Name: Button (1)
   m_TagString: Untagged
@@ -1450,6 +1542,34 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 2
+--- !u!114 &1239860067930402088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3796706132977129076}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fcadddd5baf41d0b959aec6a8a20dd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverScale: 1.1
+  lerpSpeed: 15
+--- !u!114 &8787797665337263065
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3796706132977129076}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playClick: 1
+  isCloseButton: 0
 --- !u!114 &1012485909591348907
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1531,6 +1651,8 @@ GameObject:
   - component: {fileID: 4880664867264529796}
   - component: {fileID: 835803739929314311}
   - component: {fileID: 4991122188898797637}
+  - component: {fileID: 5699829108239287087}
+  - component: {fileID: 7056505995994611362}
   m_Layer: 5
   m_Name: RawImage (1)
   m_TagString: Untagged
@@ -1592,6 +1714,34 @@ MonoBehaviour:
     y: 0
     width: 1
     height: 1
+--- !u!114 &5699829108239287087
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3988068733250902176}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8fcadddd5baf41d0b959aec6a8a20dd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverScale: 1.1
+  lerpSpeed: 15
+--- !u!114 &7056505995994611362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3988068733250902176}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playClick: 1
+  isCloseButton: 0
 --- !u!114 &835803739929314311
 MonoBehaviour:
   m_ObjectHideFlags: 0

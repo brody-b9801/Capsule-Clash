@@ -41,6 +41,9 @@ public class ObjectSpawner : NetworkBehaviour
 
     public static ObjectSpawner Local { get; private set; }
 
+    private static readonly Collider[] _overlapHits = new Collider[128];
+    private PhysicsScene LocalPhysics => gameObject.scene.GetPhysicsScene();
+
     private enum BuildType : byte { Floor = 0, Wall = 1, Ramp = 2 }
 
     private void Awake()
@@ -127,7 +130,7 @@ public class ObjectSpawner : NetworkBehaviour
         go.tag = tag;
 
         if (go.GetComponent<NetworkObject>() != null)
-            ServerManager.Spawn(go);
+            ServerManager.Spawn(go, null, gameObject.scene);
 
         PlayerMovement movement = GetComponent<PlayerMovement>();
         if (movement != null && go.TryGetComponent(out BuildHealth buildHealth) && buildHealth.IsSpawned)
@@ -141,13 +144,14 @@ public class ObjectSpawner : NetworkBehaviour
     {
         if (obj == null) return;
 
-        ReleaseCell(obj.transform.position, obj.tag, obj.transform.eulerAngles.y);
+        _claimedCells.Remove(new BuildCell(obj.scene, obj.transform.position, obj.tag, obj.transform.eulerAngles.y));
 
         BoxCollider buildBox = obj.GetComponent<BoxCollider>();
         Vector3 meshBoundCenter = obj.transform.TransformPoint(buildBox.center);
         Vector3 meshScale = Vector3.Scale(buildBox.size, obj.transform.lossyScale);
 
-        RpcBreakParticles(meshBoundCenter, obj.transform.rotation, meshScale);
+        ObjectSpawner sender = SpawnerInScene(obj.scene);
+        if (sender != null) sender.RpcBreakParticles(meshBoundCenter, obj.transform.rotation, meshScale, obj.scene.name);
         if (playSound && obj.TryGetComponent(out BuildHealth buildHealth))
             buildHealth.PlayBrokenSound(meshBoundCenter);
 
@@ -159,9 +163,22 @@ public class ObjectSpawner : NetworkBehaviour
         checkSupportBool = true;
     }
 
-    [ObserversRpc(RunLocally = true)]
-    private void RpcBreakParticles(Vector3 pos, Quaternion rot, Vector3 scale)
+    [Server]
+    private ObjectSpawner SpawnerInScene(UnityEngine.SceneManagement.Scene scene)
     {
+        if (gameObject.scene == scene) return this;
+        foreach (var conn in ServerManager.Clients.Values)
+        {
+            if (conn.FirstObject == null || conn.FirstObject.gameObject.scene != scene) continue;
+            if (conn.FirstObject.TryGetComponent(out ObjectSpawner spawner)) return spawner;
+        }
+        return null;
+    }
+
+    [ObserversRpc(RunLocally = true)]
+    private void RpcBreakParticles(Vector3 pos, Quaternion rot, Vector3 scale, string sceneName)
+    {
+        if (!global::SceneManager.IsShown(sceneName)) return;
         if (breakParticlesRef == null) return;
         GameObject particles = Instantiate(breakParticlesRef, pos, rot);
 
@@ -211,7 +228,7 @@ public class ObjectSpawner : NetworkBehaviour
         if (Input.GetKeyDown((KeyCode)SettingsController.buildKeys.breakKey))
         {
             Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-            if (Physics.Raycast(ray, out RaycastHit hit, 5))
+            if (LocalPhysics.Raycast(ray.origin, ray.direction, out RaycastHit hit, 5))
             {
                 BuildHealth buildHealth = hit.collider.GetComponentInParent<BuildHealth>();
                 if (buildHealth != null)
@@ -293,7 +310,7 @@ public class ObjectSpawner : NetworkBehaviour
 
         foreach (var obj in playerSpawnedObjects)
         {
-            if (obj != null && obj.transform.position == finalPosition && obj.tag == type)
+            if (obj != null && obj.scene == gameObject.scene && obj.transform.position == finalPosition && obj.tag == type)
             {
                 return true;
             }
@@ -305,10 +322,12 @@ public class ObjectSpawner : NetworkBehaviour
     private readonly struct BuildCell : System.IEquatable<BuildCell>
     {
         private readonly int _x, _y, _z, _yaw;
+        private readonly UnityEngine.SceneManagement.Scene _scene;
         private readonly string _type;
 
-        public BuildCell(Vector3 worldPos, string type, float yawDegrees)
+        public BuildCell(UnityEngine.SceneManagement.Scene scene, Vector3 worldPos, string type, float yawDegrees)
         {
+            _scene = scene;
             _x = Mathf.RoundToInt(worldPos.x * 100f);
             _y = Mathf.RoundToInt(worldPos.y * 100f);
             _z = Mathf.RoundToInt(worldPos.z * 100f);
@@ -318,7 +337,7 @@ public class ObjectSpawner : NetworkBehaviour
 
         public bool Equals(BuildCell other) =>
             _x == other._x && _y == other._y && _z == other._z &&
-            _yaw == other._yaw && _type == other._type;
+            _yaw == other._yaw && _type == other._type && _scene == other._scene;
 
         public override bool Equals(object obj) => obj is BuildCell other && Equals(other);
 
@@ -331,6 +350,7 @@ public class ObjectSpawner : NetworkBehaviour
                 hash = hash * 31 + _y;
                 hash = hash * 31 + _z;
                 hash = hash * 31 + _yaw;
+                hash = hash * 31 + _scene.GetHashCode();
                 hash = hash * 31 + (_type?.GetHashCode() ?? 0);
                 return hash;
             }
@@ -340,13 +360,13 @@ public class ObjectSpawner : NetworkBehaviour
     [Server]
     private bool TryClaimCell(Vector3 worldPos, string type, float yawDegrees)
     {
-        return _claimedCells.Add(new BuildCell(worldPos, type, yawDegrees));
+        return _claimedCells.Add(new BuildCell(gameObject.scene, worldPos, type, yawDegrees));
     }
 
     [Server]
     private void ReleaseCell(Vector3 worldPos, string type, float yawDegrees)
     {
-        _claimedCells.Remove(new BuildCell(worldPos, type, yawDegrees));
+        _claimedCells.Remove(new BuildCell(gameObject.scene, worldPos, type, yawDegrees));
     }
 
 [Server]
@@ -356,7 +376,7 @@ void SpawnFloor(Vector3 cameraPosition, Vector3 cameraForward)
         RaycastHit hit;
         Vector3 spawnPosition;
 
-        if (Physics.Raycast(cameraPosition, cameraForward, out hit, gridSize * 0.8f))
+        if (LocalPhysics.Raycast(cameraPosition, cameraForward, out hit, gridSize * 0.8f))
         {
             if (!(hit.transform.gameObject.tag == "Ramp")) {
                 spawnPosition = GetGridPosition(hit.point + hit.normal * 0.05f, "Floor");
@@ -398,7 +418,7 @@ void SpawnWall(Vector3 cameraPosition, Vector3 cameraForward)
         RaycastHit hit;
         Vector3 spawnPosition;
 
-        if (Physics.Raycast(cameraPosition, cameraForward, out hit, gridSize * 0.25f))
+        if (LocalPhysics.Raycast(cameraPosition, cameraForward, out hit, gridSize * 0.25f))
         {
             if (!(hit.transform.gameObject.tag == "Ramp")) {
                 spawnPosition = GetGridPosition(hit.point + hit.normal * 0.05f, "Wall");
@@ -449,7 +469,7 @@ void SpawnRamp(Vector3 cameraPosition, Vector3 cameraForward)
         Vector3 rayOrigin = cameraPosition;
         Vector3 rayDirection = cameraForward;
 
-        if (Physics.Raycast(rayOrigin, rayDirection, out hit, gridSize * 0.5f))
+        if (LocalPhysics.Raycast(rayOrigin, rayDirection, out hit, gridSize * 0.5f))
         {
             if (!(hit.transform.gameObject.tag == "Ramp")) {
                 spawnPosition = GetGridPosition(hit.point + hit.normal * 0.05f, "Ramp");
@@ -490,8 +510,8 @@ void SpawnRamp(Vector3 cameraPosition, Vector3 cameraForward)
 [Server]
 bool IsValidPlacement(Vector3 spawnPosition, Vector3 size, Quaternion rot, String type)
 {
-    Collider[] colliders = Physics.OverlapBox(spawnPosition, size / 2, rot, LayerMask.GetMask("Default", "BuildNoColPlayer"));
-    if (colliders.Length > 0)
+    int overlapCount = LocalPhysics.OverlapBox(spawnPosition, size / 2, _overlapHits, rot, LayerMask.GetMask("Default", "BuildNoColPlayer"));
+    if (overlapCount > 0)
     {
         return true;
     }
@@ -504,13 +524,13 @@ bool IsValidPlacement(Vector3 spawnPosition, Vector3 size, Quaternion rot, Strin
         yHeight = 0f;
     }
     RaycastHit hit;
-    if (Physics.Raycast(spawnPosition, Vector3.down, out hit, yHeight+gridSize/100f, LayerMask.GetMask("Default", "BuildNoColPlayer"))) {
+    if (LocalPhysics.Raycast(spawnPosition, Vector3.down, out hit, yHeight+gridSize/100f, LayerMask.GetMask("Default", "BuildNoColPlayer"))) {
         if (!IsBuildable(hit.transform.gameObject)) {
             return true;
         }
     }
 
-    if (colliders.Length == 0) {
+    if (overlapCount == 0) {
         return false;
     }
 
@@ -551,14 +571,15 @@ IEnumerator CheckSupportLoop() {
             if (current == null) continue;
 
             float yDim = (current.CompareTag("Ramp")) ? gridSize * Mathf.Sqrt(2) : gridSize;
-            Collider[] neighbors = Physics.OverlapBox(
+            int neighborCount = current.scene.GetPhysicsScene().OverlapBox(
                 current.transform.position,
                 new Vector3(gridSize, yDim, 0.2f) / 2,
+                _overlapHits,
                 current.transform.rotation,
                 LayerMask.GetMask("Default", "BuildNoColPlayer"));
 
-            foreach (Collider col in neighbors) {
-                GameObject neighbor = ResolveBuildRoot(col.gameObject, allPieces);
+            for (int i = 0; i < neighborCount; i++) {
+                GameObject neighbor = ResolveBuildRoot(_overlapHits[i].gameObject, allPieces);
                 if (neighbor != null && neighbor != current && !supported.Contains(neighbor)) {
                     supported.Add(neighbor);
                     frontier.Enqueue(neighbor);
@@ -606,14 +627,16 @@ bool IsTouchingGround(GameObject obj) {
     if (obj.CompareTag("Ramp") || obj.CompareTag("Wall"))
         yHeight = gridSize / 2;
 
+    PhysicsScene physics = obj.scene.GetPhysicsScene();
     RaycastHit hit;
-    if (Physics.Raycast(obj.transform.position, Vector3.down, out hit, yHeight + gridSize / 100f, LayerMask.GetMask("Default", "BuildNoColPlayer"))) {
+    if (physics.Raycast(obj.transform.position, Vector3.down, out hit, yHeight + gridSize / 100f, LayerMask.GetMask("Default", "BuildNoColPlayer"))) {
         if (!IsBuildable(hit.transform.gameObject))
             return true;
     }
     float yDim = (obj.CompareTag("Ramp")) ? gridSize * Mathf.Sqrt(2) : gridSize;
-    Collider[] colliders = Physics.OverlapBox(obj.transform.position, new Vector3(gridSize, yDim, 0.2f) / 2, obj.transform.rotation, LayerMask.GetMask("Default", "BuildNoColPlayer"));
-    foreach (Collider col in colliders) {
+    int overlapCount = physics.OverlapBox(obj.transform.position, new Vector3(gridSize, yDim, 0.2f) / 2, _overlapHits, obj.transform.rotation, LayerMask.GetMask("Default", "BuildNoColPlayer"));
+    for (int i = 0; i < overlapCount; i++) {
+        Collider col = _overlapHits[i];
         if (col.gameObject != obj && !IsBuildable(col.gameObject))
             return true;
     }

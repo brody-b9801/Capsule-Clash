@@ -486,14 +486,15 @@ public class Shooting : NetworkBehaviour
         ref Vector3 origin, out Vector3 bulletPosition, out Vector3 targetPoint)
     {
         bulletPosition = spawnPosition;
+        PhysicsScene physics = (shooterObj != null ? shooterObj.gameObject : gameObject).scene.GetPhysicsScene();
 
-        if (BulletManager.RaycastSkippingShooter(camPosition, camForward, 1.5f, ~ignoreLayers, shooterObj, out _))
+        if (BulletManager.RaycastSkippingShooter(physics, camPosition, camForward, 1.5f, ~ignoreLayers, shooterObj, out _))
         {
             targetPoint    = camPosition + direction * force;
             origin         = camPosition;
             bulletPosition = origin;
         }
-        else if (BulletManager.RaycastSkippingShooter(origin, direction, force, ~ignoreLayers, shooterObj, out RaycastHit hit))
+        else if (BulletManager.RaycastSkippingShooter(physics, origin, direction, force, ~ignoreLayers, shooterObj, out RaycastHit hit))
         {
             targetPoint = hit.point;
         }
@@ -567,6 +568,7 @@ public class Shooting : NetworkBehaviour
             Vector3 velocity      = fireDirection * speed + shooterVelocity;
 
             GameObject    bulletGO  = Instantiate(bulletPrefab, bulletPosition, Quaternion.LookRotation(fireDirection));
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(bulletGO, (shooterObj != null ? shooterObj.gameObject : gameObject).scene);
             Rigidbody     bulletRb  = bulletGO.GetComponent<Rigidbody>();
             NetworkObject bulletNob = bulletGO.GetComponent<NetworkObject>();
 
