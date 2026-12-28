@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using FishNet.Object;
 using UnityEngine;
 
 public class WallFinished : MonoBehaviour
@@ -50,6 +51,7 @@ public class WallFinished : MonoBehaviour
     {
         yield return new WaitForEndOfFrame();
 
+        NetworkObject hidden = RevealForHost();
         _spawnedWall = Instantiate(completedPrefab, transform);
         _spawnedWall.transform.localPosition = Vector3.zero;
         _spawnedWall.transform.localRotation = Quaternion.identity;
@@ -60,6 +62,23 @@ public class WallFinished : MonoBehaviour
 
         for (int i = 0; i < _children.Length; i++)
             HideVisualsKeepColliders(_children[i]);
+        HideFromHost(hidden);
+    }
+
+    private NetworkObject RevealForHost()
+    {
+        NetworkObject nob = GetComponentInParent<NetworkObject>(true);
+        if (nob == null || !nob.IsServerInitialized || !nob.NetworkManager.IsClientStarted) return null;
+        if (nob.Observers.Contains(nob.NetworkManager.ClientManager.Connection)) return null;
+        nob.SetRenderersVisible(true);
+        return nob;
+    }
+
+    private void HideFromHost(NetworkObject nob)
+    {
+        if (nob == null) return;
+        nob.UpdateRenderers(false);
+        nob.SetRenderersVisible(false);
     }
 
     private void HideVisualsKeepColliders(GameObject go)
@@ -131,6 +150,7 @@ public class WallFinished : MonoBehaviour
         isDamaged = true;
         if (!isMeshesCombined) return;
 
+        NetworkObject hidden = RevealForHost();
         if (_spawnedWall != null)
         {
             Destroy(_spawnedWall);
@@ -146,6 +166,7 @@ public class WallFinished : MonoBehaviour
             foreach (Renderer r in _children[i].GetComponentsInChildren<Renderer>(true))
                 r.enabled = true;
         }
+        HideFromHost(hidden);
 
         isMeshesCombined = false;
     }
