@@ -272,6 +272,12 @@ public class Shooting : NetworkBehaviour
             else if (Input.GetMouseButtonUp(0))
                 clickStartedOverUI = false;
 
+            if (ServerController.serverAnimationPlaying)
+            {
+                Shaker.shooting = false;
+                return;
+            }
+
             if (Input.GetMouseButtonDown(0) && ammo <= 0 && !reloading && canShoot &&
                 !PlayerMovement.Local.dead && !clickStartedOverUI && SoundManager.Local != null)
                 SoundManager.Local.Play(SoundId.DryFire, transform.position);

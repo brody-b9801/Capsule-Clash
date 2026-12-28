@@ -169,6 +169,8 @@ public class DamageControl : NetworkBehaviour
         SetBodyVisible(true);
     }
 
+    public void RefreshBodyVisibility() => SetBodyVisible(bodyAlive && revealRoutine == null);
+
     private void SetBodyVisible(bool visible)
     {
         if (damageCollider != null) damageCollider.enabled = visible;

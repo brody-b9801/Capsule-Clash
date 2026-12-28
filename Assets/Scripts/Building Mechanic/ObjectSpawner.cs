@@ -210,6 +210,7 @@ public class ObjectSpawner : NetworkBehaviour
 
         if (!IsOwner) return;
         if (PlayerMovement.Local == null || PlayerMovement.Local.dead || !PlayerMovement.Local.CanBuild) return;
+        if (ServerController.serverAnimationPlaying) return;
         if (Camera.main == null) return;
 
         Vector3 camPos = Camera.main.transform.position;

@@ -205,7 +205,7 @@ public class upgradeManager : NetworkBehaviour
 
     void Update()
     {
-        if (!IsOwner) return;
+        if (!IsOwner || ServerController.serverAnimationPlaying) return;
 
         if (Input.GetKeyDown(KeyCode.T))
         {
