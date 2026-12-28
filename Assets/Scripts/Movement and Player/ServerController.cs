@@ -402,6 +402,11 @@ public class ServerController : MonoBehaviour {
         }
     }
 
+    private Vector3? TextWorldPosition() {
+        if (serverText is not TextMeshPro) return null;
+        return serverText.rectTransform.TransformPoint(serverText.rectTransform.rect.center);
+    }
+
     IEnumerator ServerSpeak(string input, Color color, bool showVerb, bool canContinue) {
         ServerSpeaking = true;
         bool shake = color == SwarmColor;
@@ -416,6 +421,7 @@ public class ServerController : MonoBehaviour {
         for (int i = 0; i < input.Length; i += UnityEngine.Random.Range(1, 5)) {
             RetroDither.shake = shake;
             serverText.text = input.Substring(0, Mathf.Min(i + 1, input.Length)) + "█";
+            if (SoundManager.Local != null) SoundManager.Local.PlayServerToken(shake, TextWorldPosition());
 
             yield return new WaitForSeconds(UnityEngine.Random.Range(0, 0.1f));
         }
