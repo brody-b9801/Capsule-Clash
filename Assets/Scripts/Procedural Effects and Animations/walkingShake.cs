@@ -10,6 +10,8 @@ public class walkingShake : MonoBehaviour
     public float sprintFrequency = 4.33333f;
     public float aimAmplitude = 0.03f;
     public float aimFrequency = 2f;
+    public float shootAmplitude = 0.05f;
+    public float amplitudeLerpSpeed = 8f;
 
     private float amplitude;
     private float frequency;
@@ -33,6 +35,14 @@ public class walkingShake : MonoBehaviour
     private float groundedTime = 0f;
     private const float groundedThreshold = 0.05f;
     private Coroutine lerpZeroXRoutine;
+    private const float MinStepSpacing = 0.75f;
+    private float stepsSinceFootstep = 1f;
+    private int stepIndex;
+    private bool wasWalking = false;
+    private bool rampStepPlayed = false;
+    private const float ResumeBlendLength = 0.5f;
+    private float resumeBlend = 1f;
+    private Vector2 resumeOffset;
 
     void Start()
     {
@@ -50,35 +60,33 @@ public class walkingShake : MonoBehaviour
         sprintFrequency = Mathf.Max(sprintFrequency, 0.01f);
         aimFrequency = Mathf.Max(aimFrequency, 0.01f);
 
-        float oldFreq = frequency;
-
         float amplitudeUpgrade = 1f + ((PlayerMovement.Local.Upgrades.speedMultiplier.Value - 1f) * 0.05f);
         float frequencyUpgrade = 1f + ((PlayerMovement.Local.Upgrades.speedMultiplier.Value - 1f) * 0.1f);
 
-        if (PlayerMovement.Local.isSprinting && !CameraZoom.isAiming && amplitude != sprintAmplitude)
+        float targetAmplitude = walkAmplitude;
+        float targetFrequency = walkFrequency;
+
+        if (CameraZoom.isAiming)
         {
-            amplitude = sprintAmplitude;
-            frequency = sprintFrequency;
-            time = time * oldFreq / sprintFrequency;
-            rampUpTime = rampUpTime * walkFrequency / sprintFrequency;
+            targetAmplitude = aimAmplitude;
+            targetFrequency = aimFrequency;
         }
-        else if (!PlayerMovement.Local.isSprinting && amplitude != walkAmplitude && !CameraZoom.isAiming)
+        else if (PlayerMovement.Local.isSprinting)
         {
-            amplitude = walkAmplitude;
-            frequency = walkFrequency;
-            time = time * oldFreq / walkFrequency;        
-            rampUpTime = rampUpTime * sprintFrequency / walkFrequency;
+            targetAmplitude = sprintAmplitude;
+            targetFrequency = sprintFrequency;
         }
-        else if (CameraZoom.isAiming && amplitude != aimAmplitude && !Shaker.shooting) 
+
+        if (Shaker.shooting)
+            targetAmplitude = Mathf.Min(targetAmplitude, shootAmplitude);
+
+        amplitude = Mathf.Lerp(amplitude, targetAmplitude, amplitudeLerpSpeed * Time.deltaTime);
+
+        if (frequency != targetFrequency)
         {
-            amplitude = aimAmplitude;
-            frequency = aimFrequency;
-            time = time * oldFreq / aimFrequency;
-            rampUpTime = rampUpTime * oldFreq / aimFrequency;
-        }
-        else if (Shaker.shooting) 
-        {
-            amplitude = 0f;
+            time = time * frequency / targetFrequency;
+            rampUpTime = rampUpTime * frequency / targetFrequency;
+            frequency = targetFrequency;
         }
 
         finalAmplitude = amplitude * amplitudeUpgrade * PlayerMovement.percentAccelerated;
@@ -111,6 +119,10 @@ public class walkingShake : MonoBehaviour
                         phase = (2f * Mathf.PI) - phase;
 
                     time = phase / (resumeFrequency * Mathf.PI);
+
+                    resumeOffset = new Vector2(newX - Mathf.Cos(phase) * finalAmplitude, newY - Mathf.Sin(phase) * finalAmplitude);
+                    resumeBlend = 0f;
+                    PlayStep(1f / resumeFrequency);
                 }
 
                 lerpComplete = false;
@@ -127,6 +139,14 @@ public class walkingShake : MonoBehaviour
 
                     newY = Mathf.Sin(time * finalFrequency * Mathf.PI) * finalAmplitude;
                     newX = Mathf.Cos(time * finalFrequency * Mathf.PI) * finalAmplitude;
+
+                    if (resumeBlend < 1f)
+                    {
+                        resumeBlend += Time.deltaTime * finalFrequency / ResumeBlendLength;
+                        float offsetAmount = 1f - Mathf.SmoothStep(0f, 1f, resumeBlend);
+                        newX += resumeOffset.x * offsetAmount;
+                        newY += resumeOffset.y * offsetAmount;
+                    }
                 }
             }
             else
@@ -140,6 +160,34 @@ public class walkingShake : MonoBehaviour
             if (!lerpingX && !rampingUp && !lerpComplete)
                 lerpZeroXRoutine = StartCoroutine(lerpZeroX());
         }
+        FootstepSoundCheck();
+    }
+
+    private void FootstepSoundCheck()
+    {
+        stepsSinceFootstep += Time.deltaTime * finalFrequency;
+
+        float maxRampUpTime = 1f / Mathf.Max(finalFrequency, 0.01f);
+        if (rampingUp && !rampStepPlayed && rampUpTime >= maxRampUpTime * 0.5f && PlayerMovement.Local.isGrounded)
+        {
+            rampStepPlayed = true;
+            PlayStep(maxRampUpTime);
+        }
+
+        bool walking = rampedUp && !lerpingX && GunThingAnim.gunMoving && GunThingAnim.movingState;
+        int currentStepIndex = Mathf.FloorToInt(time * finalFrequency - 0.5f);
+        if (walking && wasWalking && currentStepIndex > stepIndex && finalAmplitude > 0f)
+            PlayStep(maxRampUpTime);
+
+        stepIndex = currentStepIndex;
+        wasWalking = walking;
+    }
+
+    private void PlayStep(float maxRampUpTime)
+    {
+        if (stepsSinceFootstep < MinStepSpacing) return;
+        stepsSinceFootstep = 0f;
+        SoundManager.Local.PlayFootstep(transform.position, Mathf.Clamp01(rampUpTime / maxRampUpTime));
     }
 
     IEnumerator rampUp()
@@ -147,6 +195,7 @@ public class walkingShake : MonoBehaviour
         float newXRef = 0f;
         rampingUp = true;
         rampUpTime = 0f;
+        rampStepPlayed = false;
 
         float targetSign = Mathf.Sign(Mathf.Cos(time * finalFrequency * Mathf.PI) * finalAmplitude);
         float safeFrequency = Mathf.Max(finalFrequency, 0.01f);

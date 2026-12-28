@@ -17,6 +17,8 @@ public class ObjectSpawner : NetworkBehaviour
     public GameObject breakParticlesRef;
     public GameObject ground;
 
+    private const float ResetSoundAreaSize = 15f;
+
     private float gridSize = 5f;
     private readonly SyncVar<float> _buildNum = new SyncVar<float>(25f);
     private readonly SyncVar<float> _buildTime = new SyncVar<float>(0f);
@@ -127,11 +129,15 @@ public class ObjectSpawner : NetworkBehaviour
         if (go.GetComponent<NetworkObject>() != null)
             ServerManager.Spawn(go);
 
+        PlayerMovement movement = GetComponent<PlayerMovement>();
+        if (movement != null && go.TryGetComponent(out BuildHealth buildHealth) && buildHealth.IsSpawned)
+            buildHealth.StartBuildSounds(movement.currDimension, Owner);
+
         return go;
     }
 
     [Server]
-    private void DespawnBuild(GameObject obj)
+    private void DespawnBuild(GameObject obj, bool playSound = true)
     {
         if (obj == null) return;
 
@@ -142,6 +148,8 @@ public class ObjectSpawner : NetworkBehaviour
         Vector3 meshScale = Vector3.Scale(buildBox.size, obj.transform.lossyScale);
 
         RpcBreakParticles(meshBoundCenter, obj.transform.rotation, meshScale);
+        if (playSound && obj.TryGetComponent(out BuildHealth buildHealth))
+            buildHealth.PlayBrokenSound(meshBoundCenter);
 
         if (obj.TryGetComponent(out NetworkObject nob) && nob.IsSpawned)
             ServerManager.Despawn(obj);
@@ -623,10 +631,13 @@ public void DestroyAllBuilds()
     List<GameObject> toDestroy = new List<GameObject>(playerSpawnedObjects);
     toDestroy.Sort((a, b) => a.transform.position.y.CompareTo(b.transform.position.y));
 
+    HashSet<(string, Vector3Int)> soundAreas = new HashSet<(string, Vector3Int)>();
     foreach (var obj in toDestroy)
     {
-        if (obj != null)
-            DespawnBuild(obj);
+        if (obj == null) continue;
+        string dimension = obj.TryGetComponent(out BuildHealth buildHealth) ? buildHealth.Dimension : null;
+        Vector3Int area = Vector3Int.RoundToInt(obj.transform.position / ResetSoundAreaSize);
+        DespawnBuild(obj, soundAreas.Add((dimension, area)));
     }
 
     playerSpawnedObjects.Clear();

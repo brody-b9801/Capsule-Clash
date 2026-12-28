@@ -78,6 +78,7 @@ public class SettingsController : MonoBehaviour
     public void UpdateVolume()
     {
         volumePercent = volume.value;
+        AudioListener.volume = volumePercent;
         SaveSystem.SavePlayerData();
     }
 
