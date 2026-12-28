@@ -99,11 +99,11 @@ public class BulletManager : NetworkBehaviour
     private const int MaxShooterSkips = 4;
     private const float ShooterSkipDistance = 0.01f;
 
-    public static bool RaycastSkippingShooter(Vector3 origin, Vector3 direction, float distance, int mask, NetworkObject shooter, out RaycastHit hit)
+    public static bool RaycastSkippingShooter(PhysicsScene physics, Vector3 origin, Vector3 direction, float distance, int mask, NetworkObject shooter, out RaycastHit hit)
     {
         for (int i = 0; i < MaxShooterSkips && distance > 0f; i++)
         {
-            if (!Physics.Raycast(origin, direction, out hit, distance, mask)) return false;
+            if (!physics.Raycast(origin, direction, out hit, distance, mask)) return false;
             if (shooter == null || hit.collider.GetComponentInParent<NetworkObject>() != shooter) return true;
 
             float skip = hit.distance + ShooterSkipDistance;
@@ -121,7 +121,7 @@ public class BulletManager : NetworkBehaviour
         float rayDistance = direction.magnitude;
         if (rayDistance <= 0f) return;
 
-        if (RaycastSkippingShooter(bulletData.previousPosition, direction / rayDistance, rayDistance, layerMask, bulletData.shooter, out RaycastHit hit))
+        if (RaycastSkippingShooter(bulletData.bulletObject.gameObject.scene.GetPhysicsScene(), bulletData.previousPosition, direction / rayDistance, rayDistance, layerMask, bulletData.shooter, out RaycastHit hit))
         {
             GameObject hitObject = hit.collider.gameObject;
             float hitDistance = (hit.point - bulletData.startPosition).magnitude;
@@ -142,7 +142,7 @@ public class BulletManager : NetworkBehaviour
                 if (damageApplied && bulletData.shooter != null && bulletData.shooter.Owner != null && bulletData.shooter.Owner.IsValid)
                     SetDamageCross(bulletData.shooter.Owner);
             }
-            impactPrefabInstance(hit.point, hit.normal);
+            impactPrefabInstance(hit.point, hit.normal, bulletData.bulletObject.gameObject.scene.name);
             bulletData.hitPrev = true;
         }
     }
@@ -156,8 +156,9 @@ public class BulletManager : NetworkBehaviour
     }
     
     [ObserversRpc]
-    public void impactPrefabInstance(Vector3 hitpoint, Vector3 hitNormal)
+    public void impactPrefabInstance(Vector3 hitpoint, Vector3 hitNormal, string sceneName)
     {
+        if (!global::SceneManager.IsShown(sceneName)) return;
         Vector3 spawnPosition = hitpoint + hitNormal * impactOffset;
         Quaternion rotation = Quaternion.LookRotation(hitNormal);
         Instantiate(impact, spawnPosition, rotation);
