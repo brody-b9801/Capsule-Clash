@@ -1520,10 +1520,9 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (sceneManager.Hosting) sceneManager.LoadScene(name);
 
         if (sceneManager.TryGetActiveScene(name, out Scene loaded)) {
+            PlayDepartureSound();
             if (sceneManager.Hosting) StartCoroutine(ArriveNextFrame(loaded));
             else OnSceneLoadedAsOwner(loaded, LoadSceneMode.Additive);
-            PlayDepartureSound();
-            OnSceneLoadedAsOwner(loaded, LoadSceneMode.Additive);
             return;
         }
         if (!sceneManager.LoadScene(name)) {
