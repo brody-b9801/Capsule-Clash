@@ -120,6 +120,11 @@ public class PlayerMovement : TickNetworkBehaviour {
     private readonly List<string> _hitNames = new List<string>();
     private RaycastHit[] _capsuleHits = new RaycastHit[16];
     private Collider[] _stuckHits = new Collider[32];
+    private readonly Collider[] _capsuleCheck = new Collider[1];
+    private readonly RaycastHit[] _groundHits = new RaycastHit[32];
+    private PhysicsScene LocalPhysics => gameObject.scene.GetPhysicsScene();
+    private Coroutine placeRoutine;
+    private bool arrivalPending;
     private Renderer[] _borderRenderers;
     private Material[] _borderMaterials;
     private static float _cachedBaseFOV = -1f;
@@ -275,6 +280,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         input.DashRegenMultiplier = PlayerMovement.Local.Upgrades.dashRegenMultiplier.Value;
         input.StaminaRegenMultiplier = PlayerMovement.Local.Upgrades.staminaRegenMultiplier.Value;
         input.CanSprint = StaminaController.Local.canSprint;
+        if (input.Respawn && dead) input.RespawnPosition = ChooseRespawnPosition();
         _jump = false;
         _respawn = false;
         return input;
@@ -287,7 +293,6 @@ public class PlayerMovement : TickNetworkBehaviour {
     public string getUsername() { return username; }
 
     protected override void TimeManager_OnTick() {
-        Debug.Log("OnTick");
         PerformReplicate(IsOwner ? BuildMoveInput() : default);
         CreateReconcile();
     }
@@ -457,6 +462,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     private void SetActiveDimension(DimensionInfo target) {
+        if (global::SceneManager.Instance.Hosting) return;
         for (int i = 0; i < allDimensions.Length; i++) {
             GameObject root = allDimensions[i].root;
             if (root != null) root.SetActive(allDimensions[i].name == target.name);
@@ -522,7 +528,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
     private (bool respawned, ServerOutput newSimState) CheckRespawn(MoveInput input, ServerOutput result, ReplicateState state) {
         if (!input.Respawn || !result.dead) return (false, result);
-        Respawn(input.GetTick(), IsOwner && !state.ContainsReplayed());
+        Respawn(input.RespawnPosition, IsOwner && !state.ContainsReplayed());
         return (true, FreshSimState());
     }
 
@@ -565,7 +571,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             akmBaseLocalPos = akm.localPosition;
             akmBaseLocalRot = akm.localEulerAngles;
             ResolveSceneReferences(GameObject.Find);
-            if (portal4B != null) portal4B.SetActive(false);
+            if (portal4B != null && !global::SceneManager.Instance.Hosting) portal4B.SetActive(false);
             characterController = GetComponent<CharacterController>();
             Cursor.lockState = CursorLockMode.Locked;
             lastPosition = playerTransform.position;
@@ -605,8 +611,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             started = true;
             bool resuming = MigrationPositionPending() && global::SceneManager.Instance.activeAdditiveScene == global::SceneManager.DesertScene;
             if (resuming) {
-                ChangeScene(global::SceneManager.DesertScene, desertInfo);
-                RestoreMigrationPosition();
+                StartCoroutine(ResumeAfterMigration());
             } else {
                 migrationPositionTime = float.NegativeInfinity;
                 StartCoroutine(LoadDesertThenEnterBoss());
@@ -620,17 +625,25 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (!IsOwner && !IsServerInitialized) GetComponent<PlayerMovement>().enabled = false;
 
     }
-    private IEnumerator LoadDesertThenEnterBoss() {
-        global::SceneManager sceneManager = global::SceneManager.Instance;
-        if (sceneManager.LoadScene(global::SceneManager.DesertScene)) {
-            float waited = 0f;
-            while (!sceneManager.TryGetActiveScene(global::SceneManager.DesertScene, out _) && waited < 15f) {
-                simState.controllerEnabled = false;
-                waited += Time.unscaledDeltaTime;
-                yield return null;
-            }
-            simState.controllerEnabled = true;
+    private IEnumerator WaitForDesert() {
+        float waited = 0f;
+        while (!global::SceneManager.Instance.TryGetActiveScene(global::SceneManager.DesertScene, out _) && waited < 15f) {
+            simState.controllerEnabled = false;
+            waited += Time.unscaledDeltaTime;
+            yield return null;
         }
+        simState.controllerEnabled = true;
+    }
+
+    private IEnumerator ResumeAfterMigration() {
+        if (!global::SceneManager.Instance.TryGetActiveScene(global::SceneManager.DesertScene, out _)) yield return WaitForDesert();
+        ChangeScene(global::SceneManager.DesertScene, desertInfo);
+        while (arrivalPending) yield return null;
+        RestoreMigrationPosition();
+    }
+
+    private IEnumerator LoadDesertThenEnterBoss() {
+        if (global::SceneManager.Instance.LoadScene(global::SceneManager.DesertScene)) yield return WaitForDesert();
         firstBossEntry = true;
         ChangeScene(serverInfo.scene, serverInfo);
     }
@@ -686,7 +699,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     private void OnSceneLoadedAsOwner(Scene scene, LoadSceneMode mode) {
-        if (!IsOwner) return;
+        if (!IsOwner || !global::SceneManager.Instance.IsShown(scene)) return;
 
         simState.controllerEnabled = true;
 
@@ -821,7 +834,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (now - savedAt > DamageControl.MigrationRestoreWindow) return;
 
         Vector3 target = migrationPosition;
-        if (!Physics.Raycast(target + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 500f, GroundMask, QueryTriggerInteraction.Ignore)) return;
+        if (!LocalPhysics.Raycast(target + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 500f, GroundMask, QueryTriggerInteraction.Ignore)) return;
         if (hit.distance > 2f)
             target.y = hit.point.y - characterController.center.y + characterController.height * 0.5f + 0.1f;
 
@@ -847,9 +860,6 @@ public class PlayerMovement : TickNetworkBehaviour {
     {
         if (Local == this) {
             if (NetworkHudCanvases.InLobby) SaveSystem.CaptureSessionData();
-            Debug.Log(dead);
-            Debug.Log(global::SceneManager.Instance.InCombatScene);
-            Debug.Log(simState.currDimension == "Desert");
             if (!dead && global::SceneManager.Instance.InCombatScene && simState.currDimension == "Desert") {
                 migrationPosition = transform.position;
                 migrationYaw = currentCameraRotationY;
@@ -885,10 +895,11 @@ public class PlayerMovement : TickNetworkBehaviour {
         Vector3 origin = transform.position;
         float radius = characterController.radius + characterController.skinWidth - GroundProbeInset;
 
-        RaycastHit[] hits = Physics.SphereCastAll(origin, radius, Vector3.down, castDist, GroundMask, QueryTriggerInteraction.Ignore);
+        RaycastHit[] hits = _groundHits;
+        int hitTotal = LocalPhysics.SphereCast(origin, radius, Vector3.down, hits, castDist, GroundMask, QueryTriggerInteraction.Ignore);
         RaycastHit lowestHit = default;
         bool found = false;
-        for (int i = 0; i < hits.Length; i++)
+        for (int i = 0; i < hitTotal; i++)
         {
             if (hits[i].distance <= 0f) continue;
             if (!found || hits[i].point.y < lowestHit.point.y)
@@ -905,7 +916,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             Vector3 inward = -Vector3.ProjectOnPlane(floorNormal, Vector3.up);
             if (inward.sqrMagnitude < 1e-6f) return (false, floorNormal);
             Vector3 probeOrigin = lowestHit.point + inward.normalized * EdgeProbeInset + Vector3.up * EdgeProbeHeight;
-            if (Physics.Raycast(probeOrigin, Vector3.down, out RaycastHit edgeHit, EdgeProbeHeight * 2f, GroundMask, QueryTriggerInteraction.Ignore)
+            if (LocalPhysics.Raycast(probeOrigin, Vector3.down, out RaycastHit edgeHit, EdgeProbeHeight * 2f, GroundMask, QueryTriggerInteraction.Ignore)
                 && Vector3.Angle(Vector3.up, edgeHit.normal) <= characterController.slopeLimit) {
                 floorNormal = edgeHit.normal;
                 floorCollider = edgeHit.collider;
@@ -1040,6 +1051,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         public bool Aim;
         public bool Heal;
         public bool Respawn;
+        public Vector3 RespawnPosition;
         public float Yaw;
         public float Pitch;
         public float SpeedMultiplier;
@@ -1252,7 +1264,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             if (simState.currDimension == "Desert") {
                 Vector3 p1 = result.position + Vector3.up * 0.5f;
                 Vector3 p2 = result.position + Vector3.down * 0.5f;
-                int capsuleHitCount = Physics.CapsuleCastNonAlloc(p1, p2, 0.55f, wishDir, _capsuleHits, 0.5f, DefaultMask);
+                int capsuleHitCount = LocalPhysics.CapsuleCast(p1, p2, 0.55f, wishDir, _capsuleHits, 0.5f, DefaultMask);
 
                 _hitNames.Clear();
                 bool noStep = false;
@@ -1279,7 +1291,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             } else if (simState.currDimension == "Server" && onScreenPlatform)
             {
                 if (IsOwner) {
-                    if (Physics.Raycast(transform.position, Vector3.down, out hit, 3f))
+                    if (LocalPhysics.Raycast(transform.position, Vector3.down, out hit, 3f))
                     {
                         onScreenPlatform = IsOnScreenPlatform(hit.transform.gameObject.name, hit.normal);
                     }
@@ -1502,9 +1514,11 @@ public class PlayerMovement : TickNetworkBehaviour {
         pendingDimension = target;
         pendingArrival = arrival;
         sceneManager.BeginTransfer(name);
+        if (sceneManager.Hosting) sceneManager.LoadScene(name);
 
         if (sceneManager.TryGetActiveScene(name, out Scene loaded)) {
-            OnSceneLoadedAsOwner(loaded, LoadSceneMode.Additive);
+            if (sceneManager.Hosting) StartCoroutine(ArriveNextFrame(loaded));
+            else OnSceneLoadedAsOwner(loaded, LoadSceneMode.Additive);
             return;
         }
         if (!sceneManager.LoadScene(name)) {
@@ -1521,6 +1535,14 @@ public class PlayerMovement : TickNetworkBehaviour {
             simState.canTeleport = true;
             simState.controllerEnabled = true;
         }));
+    }
+
+    private IEnumerator ArriveNextFrame(Scene scene) {
+        arrivalPending = true;
+        simState.controllerEnabled = false;
+        yield return null;
+        arrivalPending = false;
+        OnSceneLoadedAsOwner(scene, LoadSceneMode.Additive);
     }
 
     private void VelocityResetCheck(Vector3 hitNormal) {
@@ -1561,6 +1583,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     private void BorderWarning() {
+        if (_borderMaterials == null) return;
         if (!global::SceneManager.Instance.InCombatScene) return;
         float horizontalDistanceFromOrigin;
         float absX = Mathf.Abs(transform.position.x) - 60; //60 = x size of bounds
@@ -1616,27 +1639,25 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     public void EnterDataCenter() => Die();
-    public void Respawn(uint tick, bool applyEffects) {
-        float spawnYaw;
-        characterController.enabled = false;
-        if (!global::SceneManager.Instance.InCombatScene && bossArrival != null) {
-            transform.position = bossArrival.position;
-            spawnYaw = bossArrival.eulerAngles.y;
-        } else {
-            if (spawnVectors.Count > 0) {
-                int num = (int)(tick % (uint)spawnVectors.Count);
-                transform.position = spawnVectors[num];
-            } else {
-                Debug.LogWarning("no spawn points found");
-                transform.position = spawn;
-            }
+    private bool RespawnAtBossArrival => !global::SceneManager.Instance.InCombatScene && bossArrival != null;
 
-            Vector3 targetDirection = new Vector3(17f - 13.94f, -9f, -27f + 3.89f) - transform.position;
-            spawnYaw = Quaternion.LookRotation(targetDirection).eulerAngles.y;
-        }
+    private Vector3 ChooseRespawnPosition() {
+        if (RespawnAtBossArrival) return bossArrival.position;
+        if (spawnVectors.Count > 0) return spawnVectors[Random.Range(0, spawnVectors.Count)];
+        Debug.LogWarning("no spawn points found");
+        return spawn;
+    }
+
+    public void Respawn(Vector3 position, bool applyEffects) {
+        characterController.enabled = false;
+        transform.position = position;
         characterController.enabled = true;
 
         if (!applyEffects) return;
+
+        float spawnYaw = RespawnAtBossArrival
+            ? bossArrival.eulerAngles.y
+            : Quaternion.LookRotation(new Vector3(17f - 13.94f, -9f, -27f + 3.89f) - position).eulerAngles.y;
 
         if (DamageControl.Local != null) DamageControl.Local.ServerRespawn();
         canTakeDamage = false;
@@ -1695,6 +1716,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         simState.canTeleport = false;
         StartCoroutine(teleTrue());
         RetroDither.isTeleporting = true;
+        if (IsServerInitialized && global::SceneManager.Instance.TryGetHostScene(target.scene, out Scene hostScene)) EnterHostScene(hostScene);
         simState.position = destination.position + new Vector3(0f, heightOffset, 0f);
         transform.position = simState.position;
         characterController.enabled = true;
@@ -1717,6 +1739,11 @@ public class PlayerMovement : TickNetworkBehaviour {
         Camera.main.GetComponent<SnowParticles>().toggleParticles(target.snow);
         Camera.main.GetComponent<FogShader>().ChangeDimension(target.name);
 
+        if (!global::SceneManager.Instance.Hosting) TogglePortals();
+        CacheSpawnPositions();
+    }
+
+    private void TogglePortals() {
         SetActiveIfPresent(portal1A, global::SceneManager.Instance.InCombatScene);
         SetActiveIfPresent(portal1B, global::SceneManager.Instance.InCombatScene);
         SetActiveIfPresent(portal2A, global::SceneManager.Instance.InCombatScene);
@@ -1725,22 +1752,51 @@ public class PlayerMovement : TickNetworkBehaviour {
         SetActiveIfPresent(portal3B, global::SceneManager.Instance.InCombatScene);
         SetActiveIfPresent(portal4A, global::SceneManager.Instance.InCombatScene);
         SetActiveIfPresent(portal4B, !global::SceneManager.Instance.InCombatScene);
-        CacheSpawnPositions();
     }
 
     [ServerRpc]
     private void TeleportServer(Vector3 position, string dimensionName)
     {
+        if (placeRoutine != null) StopCoroutine(placeRoutine);
+        placeRoutine = null;
+        string sceneName = GetDimensionInfo(dimensionName).scene;
+        bool sceneReady = global::SceneManager.Instance.TryGetHostScene(sceneName, out Scene hostScene);
+
         characterController.enabled = false;
         transform.position = position;
-        characterController.enabled = true;
+        if (sceneReady) EnterHostScene(hostScene);
+        characterController.enabled = sceneReady;
         currDimension = dimensionName;
         simState.currDimension = dimensionName;
         simState.position = position;
-        simState.controllerEnabled = true;
+        simState.controllerEnabled = sceneReady;
         simState.lastGroundedHeight = position.y;
         simState.canTeleport = false;
         StartCoroutine(ServerTeleportCooldown());
+        if (!sceneReady) placeRoutine = StartCoroutine(EnterHostSceneWhenLoaded(sceneName));
+    }
+
+    private IEnumerator EnterHostSceneWhenLoaded(string sceneName) {
+        Scene hostScene;
+        while (!global::SceneManager.Instance.TryGetHostScene(sceneName, out hostScene)) yield return null;
+        placeRoutine = null;
+        EnterHostScene(hostScene);
+        simState.controllerEnabled = !simState.dead;
+        characterController.enabled = simState.controllerEnabled;
+    }
+
+    private void EnterHostScene(Scene scene) {
+        Scene previous = gameObject.scene;
+        if (previous == scene) return;
+
+        SceneManager.AddConnectionToScene(Owner, scene);
+        bool controllerWasEnabled = characterController.enabled;
+        characterController.enabled = false;
+        UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(gameObject, scene);
+        characterController.enabled = controllerWasEnabled;
+        ServerManager.Objects.RebuildObservers(NetworkObject);
+        if (global::SceneManager.Instance.IsHostScene(previous))
+            SceneManager.RemoveConnectionsFromScene(new[] { Owner }, previous);
     }
 
     private IEnumerator ServerTeleportCooldown() {
@@ -1755,15 +1811,13 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (!enteringBossScene && currentMatch == SharedMatch) return;
         if (hasUniqueMatch) MatchManager.Instance.AddMatch(currentMatch);
         int newMatch = enteringBossScene ? MatchManager.Instance.GetUniqueMatch() : SharedMatch;
-        MatchCondition.AddToMatch(newMatch, Owner, networkManager, true);
+        MatchCondition.AddToMatch(newMatch, Owner, NetworkManager, true);
         currentMatch = newMatch;
     }
 
     [ServerRpc]
     private void AddOwnerToScene(string sceneName)
     {
-        Scene scene = UnityEngine.SceneManagement.SceneManager.GetSceneByName(sceneName);
-        networkManager.SceneManager.AddConnectionToScene(Owner, scene);
         ApplyDimensionRules(sceneName);
         DamageControl damageControl = GetComponent<DamageControl>();
         if (damageControl != null) damageControl.GrantTeleportProtection();
@@ -1815,7 +1869,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         Vector3 capsuleBottom = transform.position + characterController.center - Vector3.up * (characterController.height / 2 - characterController.radius);
         Vector3 capsuleTop = transform.position + characterController.center + Vector3.up * (characterController.height / 2 - characterController.radius);
 
-        int stuckCount = Physics.OverlapCapsuleNonAlloc(capsuleBottom, capsuleTop, characterController.radius, _stuckHits, collisionMask);
+        int stuckCount = LocalPhysics.OverlapCapsule(capsuleBottom, capsuleTop, characterController.radius, _stuckHits, collisionMask, QueryTriggerInteraction.UseGlobal);
         if (stuckCount == 0) return;
 
         bool isBuildCollision = false;
@@ -1838,7 +1892,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         }
 
         RaycastHit hit;
-        if (!Physics.Raycast(transform.position + new Vector3(0, 0.5f, 0), Vector3.up, out hit, 3.5f, collisionMask2)) {
+        if (!LocalPhysics.Raycast(transform.position + new Vector3(0, 0.5f, 0), Vector3.up, out hit, 3.5f, collisionMask2)) {
             foreach (var entry in originalLayers) entry.Key.gameObject.layer = entry.Value;
 
             for (int i = 0; i < maxUnstuckAttempts; i++) {
@@ -1847,7 +1901,7 @@ public class PlayerMovement : TickNetworkBehaviour {
                 characterController.enabled = true;
                 capsuleBottom = transform.position + characterController.center - Vector3.up * (characterController.height / 2 - characterController.radius);
                 capsuleTop = transform.position + characterController.center + Vector3.up * (characterController.height / 2 - characterController.radius);
-                if (!Physics.CheckCapsule(capsuleBottom, capsuleTop, characterController.radius, collisionMask)) { unstuckFail = false; break; }
+                if (LocalPhysics.OverlapCapsule(capsuleBottom, capsuleTop, characterController.radius, _capsuleCheck, collisionMask, QueryTriggerInteraction.UseGlobal) == 0) { unstuckFail = false; break; }
                 else unstuckFail = true;
             }
 
