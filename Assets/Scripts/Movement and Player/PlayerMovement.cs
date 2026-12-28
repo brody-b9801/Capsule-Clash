@@ -125,6 +125,10 @@ public class PlayerMovement : TickNetworkBehaviour {
     private PhysicsScene LocalPhysics => gameObject.scene.GetPhysicsScene();
     private Coroutine placeRoutine;
     private bool arrivalPending;
+    private bool transferring;
+    private float teleportReadyTime;
+    private Coroutine transferTimeout;
+    private bool CanTeleport => !transferring && Time.time >= teleportReadyTime;
     private readonly SyncVar<bool> hostScenesLoaded = new SyncVar<bool>();
     private Renderer[] _borderRenderers;
     private Material[] _borderMaterials;
@@ -304,7 +308,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     [Replicate]
     private void PerformReplicate(MoveInput input, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
     {
-        if (state.ContainsReplayed() && simState.teleporting) return;
+        if (state.ContainsReplayed() && (simState.teleporting || transferring)) return;
         _simTick = input.GetTick();
         _simReplaying = state.ContainsReplayed();
         simState = MovementLoop(input, state);
@@ -319,7 +323,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     [Reconcile]
     private void PerformReconcile(ServerOutput data, Channel channel = Channel.Unreliable)
     {
-        if (simState.teleporting) return;
+        if (simState.teleporting || transferring) return;
 
         simState = data;
 
@@ -510,7 +514,6 @@ public class PlayerMovement : TickNetworkBehaviour {
         fresh.currDimension = currDimension;
         fresh.position = transform.position;
         fresh.controllerEnabled = true;
-        fresh.canTeleport = true;
         fresh.canSprint = true;
         fresh.stamina = sc.MaxStamina;
         return fresh;
@@ -673,6 +676,8 @@ public class PlayerMovement : TickNetworkBehaviour {
         SceneLoadServer(simState.position);
 
         if (!global::SceneManager.Instance.CompleteTransfer(scene)) return;
+        if (transferTimeout != null) StopCoroutine(transferTimeout);
+        transferTimeout = null;
         ArriveInScene(scene);
     }
 
@@ -968,7 +973,6 @@ public class PlayerMovement : TickNetworkBehaviour {
         public bool launch;
         public bool dead;
         public bool controllerEnabled;
-        public bool canTeleport;
         public float lastGroundedHeight;
         public float jumpBufferTimer;
         public int dashNum;
@@ -1465,7 +1469,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     [ServerRpc]
     private void SetTeleporting(bool teleporting) => simState.teleporting = teleporting;  
     private void TeleportationCheck(GameObject hitObject) {      
-        if (simState.canTeleport && (ServerController.Local.serverIntroDone || SaveSystem.testingLocal)) {
+        if (CanTeleport && (ServerController.Local.serverIntroDone || SaveSystem.testingLocal)) {
             if (hitObject == portal1A) ChangeScene(desertInfo.scene, desertInfo, "portal1A");
             else if (hitObject == portal1B) ChangeScene(mazeInfo.scene, mazeInfo, "portal1B");
             else if (hitObject == portal2A) ChangeScene(desertInfo.scene, desertInfo, "portal2A");
@@ -1480,7 +1484,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     private void ChangeScene(string name, DimensionInfo target, string arrival = null) {
         if (!IsOwner) return;
         global::SceneManager sceneManager = global::SceneManager.Instance;
-        simState.canTeleport = false;
+        transferring = true;
         pendingDimension = target;
         pendingArrival = arrival;
         sceneManager.BeginTransfer(name);
@@ -1494,15 +1498,15 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (!sceneManager.LoadScene(name)) {
             sceneManager.Reset();
             pendingArrival = null;
-            simState.canTeleport = true;
+            transferring = false;
             return;
         }
 
         RetroDither.isTeleporting = true;
         simState.controllerEnabled = false;
-        StartCoroutine(sceneManager.TransferTimeout(name, () => {
+        transferTimeout = StartCoroutine(sceneManager.TransferTimeout(name, () => {
             pendingArrival = null;
-            simState.canTeleport = true;
+            transferring = false;
             simState.controllerEnabled = true;
         }));
     }
@@ -1683,8 +1687,9 @@ public class PlayerMovement : TickNetworkBehaviour {
         characterController.enabled = false;
         if (global::SceneManager.Instance.InCombatScene && combatSceneLight != null)
             combatSceneLight.transform.localScale = (target.name == "Desert") ? Vector3.one * 150f : Vector3.zero;
-        simState.canTeleport = false;
+        teleportReadyTime = Time.time + 2f + DamageControl.TeleportProtectionTime;
         StartCoroutine(teleTrue());
+        transferring = false;
         RetroDither.isTeleporting = true;
         if (IsServerInitialized && global::SceneManager.Instance.TryGetHostScene(target.scene, out Scene hostScene)) EnterHostScene(hostScene);
         simState.position = destination.position + new Vector3(0f, heightOffset, 0f);
@@ -1742,8 +1747,6 @@ public class PlayerMovement : TickNetworkBehaviour {
         simState.position = position;
         simState.controllerEnabled = sceneReady;
         simState.lastGroundedHeight = position.y;
-        simState.canTeleport = false;
-        StartCoroutine(ServerTeleportCooldown());
         if (!sceneReady) placeRoutine = StartCoroutine(EnterHostSceneWhenLoaded(sceneName));
     }
 
@@ -1770,10 +1773,6 @@ public class PlayerMovement : TickNetworkBehaviour {
             SceneManager.RemoveConnectionsFromScene(new[] { Owner }, previous);
     }
 
-    private IEnumerator ServerTeleportCooldown() {
-        yield return new WaitForSeconds(2f + DamageControl.TeleportProtectionTime);
-        simState.canTeleport = true;
-    }
     [ServerRpc]
     private void SetMatchCondition(bool enteringBossScene)
     {
@@ -1826,8 +1825,6 @@ public class PlayerMovement : TickNetworkBehaviour {
         yield return new WaitForSeconds(2f);
         simState.teleporting = false;
         isTeleporting = false;
-        yield return new WaitForSeconds(DamageControl.TeleportProtectionTime);
-        simState.canTeleport = true;
     }
     
     private static bool IsBuildCollider(Collider col) {
