@@ -272,6 +272,10 @@ public class Shooting : NetworkBehaviour
             else if (Input.GetMouseButtonUp(0))
                 clickStartedOverUI = false;
 
+            if (Input.GetMouseButtonDown(0) && ammo <= 0 && !reloading && canShoot &&
+                !PlayerMovement.Local.dead && !clickStartedOverUI && SoundManager.Local != null)
+                SoundManager.Local.Play(SoundId.DryFire, transform.position);
+
             bool inputCheck = currentGun == currGun.AR ? Input.GetMouseButton(0) : Input.GetMouseButtonDown(0);
             if (inputCheck && Time.time >= nextFireTime &&
                 ammo > 0 && !reloading && canShoot && !PlayerMovement.Local.dead && !clickStartedOverUI)
@@ -303,6 +307,12 @@ public class Shooting : NetworkBehaviour
                     bulletSpawn.transform.position, range,
                     spreads);
                 PlayerMovement.Local.ApplyShotBoost(currentGun, cameraForward);
+                if (currentGun == currGun.AR && SoundManager.Local != null)
+                    SoundManager.Local.Play(SoundId.ARShot, bulletSpawn.transform.position);
+                if (currentGun == currGun.Sniper && SoundManager.Local != null)
+                    SoundManager.Local.Play(SoundId.SniperShot, bulletSpawn.transform.position);
+                if (currentGun == currGun.Shotgun && SoundManager.Local != null)
+                    SoundManager.Local.Play(SoundId.ShotgunShot, bulletSpawn.transform.position);
 
                 Shaker.shooting = true;
                 Shaker.StopShake();
@@ -593,6 +603,7 @@ public class Shooting : NetworkBehaviour
         float totalTime = 1f;
         canChangeGun    = false;
         canShoot        = false;
+        if (SoundManager.Local != null) SoundManager.Local.Play(SoundId.GunDown, transform.position);
 
         while (time < totalTime / 2f)
         {
@@ -604,6 +615,7 @@ public class Shooting : NetworkBehaviour
 
         currentGun = newGun;
         if (PlayerMovement.Local != null) PlayerMovement.Local.ReplayAimLerp();
+        if (SoundManager.Local != null) SoundManager.Local.Play(SoundId.GunUp, transform.position);
 
         float muzzleZ;
         switch (currentGun)

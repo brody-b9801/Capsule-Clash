@@ -146,6 +146,7 @@ public class SaveSystem : MonoBehaviour
             return;
 
         SettingsController.volumePercent = playerData.volume;
+        AudioListener.volume = SettingsController.volumePercent;
         SettingsController.rs = playerData.rotationSpeed;
         pendingMazeKeyAcquired = playerData.mazeKeyAcquired;
         pendingSpaceKeyAcquired = playerData.spaceKeyAcquired;

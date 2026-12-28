@@ -34,6 +34,8 @@ public class DamageIndicatorControl : MonoBehaviour
             if (setDamageCross) {
                 time = 0;
                 setDamageCross = false;
+                if (SoundManager.Local != null)
+                    SoundManager.Local.PlayUi(SoundId.HitMarker);
             }
             alphaVal = Mathf.Cos((time/totalTime)*0.5f*Mathf.PI)*255f;
             time += Time.deltaTime;

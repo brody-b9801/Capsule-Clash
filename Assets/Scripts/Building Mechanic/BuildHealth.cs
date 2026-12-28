@@ -18,6 +18,16 @@ public class BuildHealth : NetworkBehaviour
     public int panelStage = 0;
     public MeshRenderer transMesh;
 
+    private const float BuildDuration = 2.33f;
+    private const float MinDamageSoundInterval = 0.1f;
+
+    private string dimension;
+    private NetworkConnection builder;
+    private float lastDamageSoundTime = float.NegativeInfinity;
+    private AudioSource progressSource;
+
+    public string Dimension => dimension;
+
     void Awake()
     {
         currentHealth.Value = maxHealth;
@@ -32,7 +42,51 @@ public class BuildHealth : NetworkBehaviour
     private void OnHealthChanged(float prev, float next, bool asServer)
     {
         if (next >= maxHealth || IsServerOnlyStarted) return;
+        if (progressSource != null) Destroy(progressSource.gameObject);
         ApplyDamageVisuals(next);
+    }
+
+    [Server]
+    public void StartBuildSounds(string buildDimension, NetworkConnection buildOwner)
+    {
+        dimension = buildDimension;
+        builder = buildOwner;
+        if (SoundManager.Local != null) PlaySound(SoundManager.Local.GetRandomBuildPlaced(), transform.position);
+        RpcPlayProgress(dimension, builder != null ? builder.ClientId : -1);
+        StartCoroutine(PlayFinishedSound());
+    }
+
+    [ObserversRpc]
+    private void RpcPlayProgress(string buildDimension, int builderClientId)
+    {
+        if (SoundManager.Local == null) return;
+        progressSource = SoundManager.Local.PlayBuildProgress(transform, buildDimension, builderClientId, BuildDuration);
+    }
+
+    private IEnumerator PlayFinishedSound()
+    {
+        yield return new WaitForSeconds(BuildDuration);
+        if (currentHealth.Value < maxHealth || SoundManager.Local == null) yield break;
+        PlaySound(SoundManager.Local.GetRandomBuildFinished(), transform.position);
+    }
+
+    [Server]
+    public void PlayBrokenSound(Vector3 position)
+    {
+        PlaySound(SoundId.BuildBroken, position);
+    }
+
+    private void PlayDamagedSound()
+    {
+        if (SoundManager.Local == null || Time.time - lastDamageSoundTime < MinDamageSoundInterval) return;
+        lastDamageSoundTime = Time.time;
+        PlaySound(SoundManager.Local.GetRandomBuildDamaged(), transform.position);
+    }
+
+    private void PlaySound(int soundId, Vector3 position)
+    {
+        if (SoundManager.Local == null) return;
+        SoundManager.Local.PlayBuildSound(soundId, position, dimension, builder);
     }
 
     private static Material _transMat;
@@ -98,6 +152,8 @@ public class BuildHealth : NetworkBehaviour
 
         if (currentHealth.Value <= 0f)
             ObjectSpawner.DespawnObject(build);
+        else
+            PlayDamagedSound();
     }
 
     private void ApplyDamageVisuals(float health) {
