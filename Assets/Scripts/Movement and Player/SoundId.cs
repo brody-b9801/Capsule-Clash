@@ -50,7 +50,7 @@ public static class SoundId
     public static readonly Sound BuildBroken = S(14, 1f);
     public static readonly Sound Heal = S(15, 1f);
     public static readonly Sound Death = S(16, 1f);
-    public static readonly Sound Teleport = S(17, 1f);
+    public static readonly Sound TeleportDeparture = S(17, 1f);
     public static readonly Sound ButtonHover = S(18, 1f);
     public static readonly Sound ButtonClick = S(19, 1f);
     public static readonly Sound MenuOpen = S(20, 1f);
@@ -71,5 +71,8 @@ public static class SoundId
     public static readonly Sound LandSand = S(LandSnow + FootstepVariants, 1f, FootstepVariants);
     public static readonly Sound LandConcrete = S(LandSand + FootstepVariants, 1f, FootstepVariants);
 
-    public static readonly int Count = LandConcrete + FootstepVariants;
+    public static readonly Sound TeleportArrival = S(LandConcrete + FootstepVariants, 1f);
+    public static readonly Sound ServerToken = S(TeleportArrival + 1, 0.25f);
+
+    public static readonly int Count = ServerToken + 1;
 }

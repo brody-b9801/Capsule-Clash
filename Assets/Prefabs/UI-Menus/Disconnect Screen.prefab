@@ -839,7 +839,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playHover: 1
   playClick: 1
   isCloseButton: 0
 --- !u!114 &3996134883700305118
@@ -1005,7 +1004,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1609b586a1034b729311ae984d6bda38, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  playHover: 1
   playClick: 1
   isCloseButton: 1
 --- !u!114 &851397469918844598

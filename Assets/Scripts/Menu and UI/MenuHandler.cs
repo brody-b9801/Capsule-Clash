@@ -217,7 +217,6 @@ public class MenuHandler : MonoBehaviour
 
     public void settingsClicked()
     {
-        PlayMenuSound(SoundId.MenuOpen);
         startScreen.SetActive(false);
         SettingsScreen.SetActive(true);
     }
@@ -231,7 +230,6 @@ public class MenuHandler : MonoBehaviour
 
     public void instructionsClicked()
     {
-        PlayMenuSound(SoundId.MenuOpen);
         startScreen.SetActive(false);
         instructions.SetActive(true);
     }

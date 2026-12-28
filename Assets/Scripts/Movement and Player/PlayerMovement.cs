@@ -749,7 +749,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         SetMatchCondition(!inCombatScene);
         if (destination == bossArrival) FaceDirection(bossArrival.eulerAngles.y);
         if (firstSpawn) StartCoroutine(PlaySpawnTeleportAnimation());
-        else if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Teleport);
+        else if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.TeleportArrival);
     }
 
     private IEnumerator PlaySpawnTeleportAnimation() {
@@ -762,7 +762,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         }
         RetroDither.isTeleporting = true;
         HealthController.tpAnim = true;
-        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Teleport);
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.TeleportArrival);
     }
 
     private void ResolveSceneReferences(System.Func<string, GameObject> find) {
@@ -1533,6 +1533,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         sceneManager.BeginTransfer(name);
 
         if (sceneManager.TryGetActiveScene(name, out Scene loaded)) {
+            PlayDepartureSound();
             OnSceneLoadedAsOwner(loaded, LoadSceneMode.Additive);
             return;
         }
@@ -1543,6 +1544,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             return;
         }
 
+        PlayDepartureSound();
         RetroDither.isTeleporting = true;
         simState.controllerEnabled = false;
         StartCoroutine(sceneManager.TransferTimeout(name, () => {
@@ -1550,6 +1552,10 @@ public class PlayerMovement : TickNetworkBehaviour {
             simState.canTeleport = true;
             simState.controllerEnabled = true;
         }));
+    }
+
+    private void PlayDepartureSound() {
+        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.TeleportDeparture);
     }
 
     private void VelocityResetCheck(Vector3 hitNormal) {
@@ -1767,8 +1773,8 @@ public class PlayerMovement : TickNetworkBehaviour {
     {
         if (SoundManager.Local != null)
         {
-            SoundManager.Local.PlayFromServer(SoundId.Teleport, departure, departureDimension, Owner.ClientId);
-            SoundManager.Local.PlayFromServer(SoundId.Teleport, position, dimensionName, Owner.ClientId);
+            SoundManager.Local.PlayFromServer(SoundId.TeleportDeparture, departure, departureDimension, Owner.ClientId);
+            SoundManager.Local.PlayFromServer(SoundId.TeleportArrival, position, dimensionName, Owner.ClientId);
         }
         characterController.enabled = false;
         transform.position = position;
