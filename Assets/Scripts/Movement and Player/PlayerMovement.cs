@@ -125,6 +125,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     private PhysicsScene LocalPhysics => gameObject.scene.GetPhysicsScene();
     private Coroutine placeRoutine;
     private bool arrivalPending;
+    private readonly SyncVar<bool> hostScenesLoaded = new SyncVar<bool>();
     private Renderer[] _borderRenderers;
     private Material[] _borderMaterials;
     private static float _cachedBaseFOV = -1f;
@@ -162,7 +163,6 @@ public class PlayerMovement : TickNetworkBehaviour {
     public float unstuckDistance = 0.1f;
     private int maxUnstuckAttempts = 30;
     private List<Vector3> spawnVectors = new List<Vector3>();
-    private Transform spawnPosContainer;
     public int hitCount = 0;
     public GameObject respawnScreen;
     public bool dead => simState.dead;
@@ -222,7 +222,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         9.81f, new SyncTypeSettings(WritePermission.ServerOnly, ReadPermission.OwnerOnly));
     private readonly SyncVar<bool> canBuild = new SyncVar<bool>(
         true, new SyncTypeSettings(WritePermission.ServerOnly, ReadPermission.OwnerOnly));
-    public bool CanBuild => canBuild.Value;
+    public bool CanBuild => hostScenesLoaded.Value && canBuild.Value;
     private readonly SyncVar<bool> canJump = new SyncVar<bool>(
         true, new SyncTypeSettings(WritePermission.ServerOnly, ReadPermission.OwnerOnly));
     private readonly SyncVar<bool> boostOnGunshot = new SyncVar<bool>(
@@ -293,6 +293,10 @@ public class PlayerMovement : TickNetworkBehaviour {
     public string getUsername() { return username; }
 
     protected override void TimeManager_OnTick() {
+        if (IsServerInitialized && !hostScenesLoaded.Value) {
+            simState.controllerEnabled = false;
+            hostScenesLoaded.Value = global::SceneManager.Instance.HostScenesLoaded;
+        }
         PerformReplicate(IsOwner ? BuildMoveInput() : default);
         CreateReconcile();
     }
@@ -333,7 +337,6 @@ public class PlayerMovement : TickNetworkBehaviour {
         public float decel;
         public float fric;
         public bool snow;
-        public GameObject root;
         public string scene;
     }
 
@@ -394,7 +397,6 @@ public class PlayerMovement : TickNetworkBehaviour {
             decel = baseGroundDeceleration,
             fric = baseFriction,
             snow = false,
-            root = GameObject.Find("Desert"),
             scene = global::SceneManager.DesertScene
         };
         mazeInfo = new DimensionInfo {
@@ -406,7 +408,6 @@ public class PlayerMovement : TickNetworkBehaviour {
             decel = baseGroundDeceleration,
             fric = baseFriction,
             snow = false,
-            root = GameObject.Find("Maze"),
             scene = global::SceneManager.MazeScene
         };
         spaceInfo = new DimensionInfo {
@@ -418,7 +419,6 @@ public class PlayerMovement : TickNetworkBehaviour {
             decel = baseGroundDeceleration,
             fric = baseFriction,
             snow = false,
-            root = GameObject.Find("Void"),
             scene = global::SceneManager.SpaceScene
         };
         iceInfo = new DimensionInfo {
@@ -430,7 +430,6 @@ public class PlayerMovement : TickNetworkBehaviour {
             decel = 4f,
             fric = iceFriction,
             snow = true,
-            root = GameObject.Find("Ice"),
             scene = global::SceneManager.SnowScene
         };
         serverInfo = new DimensionInfo {
@@ -442,7 +441,6 @@ public class PlayerMovement : TickNetworkBehaviour {
             decel = baseGroundDeceleration,
             fric = baseFriction,
             snow = false,
-            root = null,
             scene = global::SceneManager.BossScene
         };
         allDimensions = new DimensionInfo[] { desertInfo, mazeInfo, spaceInfo, iceInfo, serverInfo };
@@ -459,14 +457,6 @@ public class PlayerMovement : TickNetworkBehaviour {
         result.groundAcceleration = target.accel;
         result.groundDeceleration = target.decel;
         result.friction = target.fric;
-    }
-
-    private void SetActiveDimension(DimensionInfo target) {
-        if (global::SceneManager.Instance.Hosting) return;
-        for (int i = 0; i < allDimensions.Length; i++) {
-            GameObject root = allDimensions[i].root;
-            if (root != null) root.SetActive(allDimensions[i].name == target.name);
-        }
     }
 
 
@@ -570,7 +560,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             akm = SceneReferenceContainer.Local.camAKM.transform;
             akmBaseLocalPos = akm.localPosition;
             akmBaseLocalRot = akm.localEulerAngles;
-            ResolveSceneReferences(GameObject.Find);
+            ResolveSceneReferences(global::SceneManager.Instance.ActiveReferences);
             if (portal4B != null && !global::SceneManager.Instance.Hosting) portal4B.SetActive(false);
             characterController = GetComponent<CharacterController>();
             Cursor.lockState = CursorLockMode.Locked;
@@ -603,7 +593,6 @@ public class PlayerMovement : TickNetworkBehaviour {
 
             desertSky = RenderSettings.skybox;
             InitializeDimensions();
-            SetActiveDimension(desertInfo);
             usernameRenderer = usernameDisplay.GetComponent<MeshRenderer>();
             GetComponent<MeshRenderer>().enabled = false;
             Transform playerBody = transform.Find("PlayerBody");
@@ -653,40 +642,15 @@ public class PlayerMovement : TickNetworkBehaviour {
         spawnVectors.Clear();
         if (!global::SceneManager.Instance.InCombatScene) return;
 
-        try
-        {
-            switch (simState.currDimension)
-            {
-                case "Desert":
-                    spawnPosContainer = GameObject.Find("DesertSpawnContainer").transform;
-                    break;
-                case "Maze":
-                    spawnPosContainer = GameObject.Find("MazeSpawnContainer").transform;
-                    break;
-                case "Space":
-                    spawnPosContainer = GameObject.Find("VoidSpawnContainer").transform;
-                    break;
-                case "Ice":
-                    spawnPosContainer = GameObject.Find("IceSpawnContainer").transform;
-                    break;
-                default:
-                    break;
-            }
+        SceneReferenceContainer references = global::SceneManager.Instance.ActiveReferences;
+        if (references == null || references.spawnContainer == null) {
+            Debug.LogWarning($"could not cache spawn positions for '{simState.currDimension}'");
+            return;
+        }
 
-            if (simState.currDimension == "Desert" || simState.currDimension == "Ice")
-            {
-                foreach (Transform s in spawnPosContainer)
-                    spawnVectors.Add(new Vector3(s.position.x, s.position.y, s.position.z));
-            } else
-            {
-                foreach (Transform s in spawnPosContainer)
-                    spawnVectors.Add(new Vector3(s.position.x, s.position.y + 5.0f, s.position.z));
-            }
-        }
-        catch (System.Exception e)
-        {
-            Debug.LogWarning($"could not cache spawn positions for '{simState.currDimension}': {e.Message}");
-        }
+        float heightOffset = simState.currDimension == "Desert" || simState.currDimension == "Ice" ? 0f : 5f;
+        foreach (Transform s in references.spawnContainer.transform)
+            spawnVectors.Add(s.position + Vector3.up * heightOffset);
     }
     public static bool getAvatarBool(NetworkObject avatar1) {
         return Local != null && avatar1 == Local.NetworkObject && Local.canTakeDamage;
@@ -724,23 +688,23 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     private void ArriveInScene(Scene scene) {
-        System.Func<string, GameObject> inScene = global::SceneManager.Finder(scene);
-        System.Func<string, GameObject> find = name => {
-            GameObject go = inScene(name);
-            return go != null ? go : SceneLookup.FindInactive(name);
-        };
-        ResolveSceneReferences(find);
+        SceneReferenceContainer references = SceneReferenceContainer.For(scene);
+        if (references == null) {
+            Debug.LogError($"'{scene.name}' has no SceneReferenceContainer");
+            return;
+        }
+        ResolveSceneReferences(references);
         ResolveHudReferences();
         if (serverController != null) {
-            serverController.CacheMasks(find);
-            serverController.CacheTextOutput(find);
+            serverController.CacheMasks(references);
+            serverController.CacheTextOutput(references);
         }
         bool inCombatScene = global::SceneManager.Instance.InCombatScene;
         if (borderInstance != null) borderInstance.gameObject.SetActive(inCombatScene);
 
         Transform destination;
         if (pendingArrival != null) {
-            GameObject arrival = find(pendingArrival);
+            GameObject arrival = GetArrivalPortal(pendingArrival);
             destination = arrival != null ? arrival.transform : null;
         } else {
             destination = inCombatScene
@@ -749,13 +713,26 @@ public class PlayerMovement : TickNetworkBehaviour {
         }
 
         bool firstSpawn = firstBossEntry && destination == bossArrival;
+        if (!HandleTeleportation(destination, pendingDimension, destination == bossArrival ? 0f : 3f)) {
+            StartCoroutine(ArriveWhenHostReady(scene));
+            return;
+        }
         pendingArrival = null;
         firstBossEntry = false;
-        HandleTeleportation(destination, pendingDimension, destination == bossArrival ? 0f : 3f);
         AddOwnerToScene(scene.name);
         SetMatchCondition(!inCombatScene);
         if (destination == bossArrival) FaceDirection(bossArrival.eulerAngles.y);
         if (firstSpawn) StartCoroutine(PlaySpawnTeleportAnimation());
+    }
+
+    private IEnumerator ArriveWhenHostReady(Scene scene) {
+        arrivalPending = true;
+        while (!hostScenesLoaded.Value) {
+            simState.controllerEnabled = false;
+            yield return null;
+        }
+        arrivalPending = false;
+        ArriveInScene(scene);
     }
 
     private IEnumerator PlaySpawnTeleportAnimation() {
@@ -770,32 +747,30 @@ public class PlayerMovement : TickNetworkBehaviour {
         HealthController.tpAnim = true;
     }
 
-    private void ResolveSceneReferences(System.Func<string, GameObject> find) {
-        portal1A = find("portal1B");
+    private GameObject GetArrivalPortal(string portalName) {
+        switch (portalName) {
+            case "portal1A": return portal1B;
+            case "portal1B": return portal1A;
+            case "portal2A": return portal2B;
+            case "portal2B": return portal2A;
+            case "portal3A": return portal3B;
+            case "portal3B": return portal3A;
+            default: return null;
+        }
+    }
+
+    private void ResolveSceneReferences(SceneReferenceContainer references) {
+        portal1A = references?.portal1B;
         portal1B = SceneReferenceContainer.Local.portal1A;
-        portal2A = find("portal2B");
+        portal2A = references?.portal2B;
         portal2B = SceneReferenceContainer.Local.portal2A;
-        portal3A = find("portal3B");
+        portal3A = references?.portal3B;
         portal3B = SceneReferenceContainer.Local.portal3A;
         portal4A = SceneReferenceContainer.Local.portal4A;
         portal4B = SceneReferenceContainer.Local.portal4B;
-        GameObject arrival = find("BossArrival");
+        GameObject arrival = references?.bossArrival;
         bossArrival = arrival != null ? arrival.transform : null;
-        combatSceneLight = find("Scene Light");
-        CacheDimensionRoots(find);
-    }
-
-    private void CacheDimensionRoots(System.Func<string, GameObject> find) {
-        if (allDimensions == null) return;
-        try {
-            desertInfo.root = find("Desert");
-            mazeInfo.root = find("Maze");
-            spaceInfo.root = find("Void");
-            iceInfo.root = find("Ice");
-        } catch {
-            Debug.LogWarning("Couldn't find one of dimensions");
-        }
-        allDimensions = new DimensionInfo[] { desertInfo, mazeInfo, spaceInfo, iceInfo, serverInfo };
+        combatSceneLight = references?.sceneLight;
     }
 
     private void ResolveHudReferences() {
@@ -878,11 +853,6 @@ public class PlayerMovement : TickNetworkBehaviour {
             for (int i = 0; i < _borderMaterials.Length; i++)
                 if (_borderMaterials[i] != null) Destroy(_borderMaterials[i]);
             _borderMaterials = null;
-        }
-        if (allDimensions == null) return;
-        for (int i = 0; i < allDimensions.Length; i++) {
-            GameObject root = allDimensions[i].root;
-            if (root != null) root.SetActive(true);
         }
     }
     
@@ -1708,9 +1678,9 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (DamageControl.Local != null) DamageControl.Local.ServerEndSpawnProtection();
     }
 
-    private void HandleTeleportation(Transform destination, DimensionInfo target, float heightOffset = 3f) {
+    private bool HandleTeleportation(Transform destination, DimensionInfo target, float heightOffset = 3f) {
+        if (!hostScenesLoaded.Value) return false;
         characterController.enabled = false;
-        SetActiveDimension(target);
         if (global::SceneManager.Instance.InCombatScene && combatSceneLight != null)
             combatSceneLight.transform.localScale = (target.name == "Desert") ? Vector3.one * 150f : Vector3.zero;
         simState.canTeleport = false;
@@ -1741,6 +1711,7 @@ public class PlayerMovement : TickNetworkBehaviour {
 
         if (!global::SceneManager.Instance.Hosting) TogglePortals();
         CacheSpawnPositions();
+        return true;
     }
 
     private void TogglePortals() {
