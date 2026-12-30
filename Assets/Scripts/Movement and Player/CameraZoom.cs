@@ -167,12 +167,14 @@ public class CameraZoom : MonoBehaviour
         
         aimZoomOffset = targetZoom - baseFOVTarget;
         
+        bool cutscene = ServerController.serverAnimationPlaying;
+        bool hideCrosshair = sniperZoomed || cutscene;
         if (Shooting.Local.currentGun != Shooting.currGun.Shotgun) {
-            if (_leftImg.enabled == sniperZoomed) {
-                _leftImg.enabled = !sniperZoomed;
-                _rightImg.enabled = !sniperZoomed;
-                _topImg.enabled = !sniperZoomed;
-                _bottomImg.enabled = !sniperZoomed;
+            if (_leftImg.enabled == hideCrosshair) {
+                _leftImg.enabled = !hideCrosshair;
+                _rightImg.enabled = !hideCrosshair;
+                _topImg.enabled = !hideCrosshair;
+                _bottomImg.enabled = !hideCrosshair;
             }
             if (_topleftImg.enabled) {
                 _topleftImg.enabled = false;
@@ -185,16 +187,16 @@ public class CameraZoom : MonoBehaviour
             top.anchoredPosition = Vector2.Lerp(top.anchoredPosition, new Vector2(top.anchoredPosition.x, crosshairDelta), smoothTime);
             bottom.anchoredPosition = Vector2.Lerp(bottom.anchoredPosition, new Vector2(top.anchoredPosition.x, -crosshairDelta), smoothTime);
         } else {
-            if (!_topleftImg.enabled) {
+            if (_topleftImg.enabled == cutscene || _leftImg.enabled) {
                 _leftImg.enabled = false;
                 _rightImg.enabled = false;
                 _topImg.enabled = false;
                 _bottomImg.enabled = false;    
                     
-                _topleftImg.enabled = true;
-                _toprightImg.enabled = true;
-                _bottomleftImg.enabled = true;
-                _bottomrightImg.enabled = true;  
+                _topleftImg.enabled = !cutscene;
+                _toprightImg.enabled = !cutscene;
+                _bottomleftImg.enabled = !cutscene;
+                _bottomrightImg.enabled = !cutscene;  
             }         
             topleft.anchoredPosition = Vector2.Lerp(topleft.anchoredPosition, new Vector2(-crosshairDelta/Mathf.Sqrt(2), crosshairDelta/Mathf.Sqrt(2)), smoothTime);
             topright.anchoredPosition = Vector2.Lerp(topright.anchoredPosition, new Vector2(crosshairDelta/Mathf.Sqrt(2), crosshairDelta/Mathf.Sqrt(2)), smoothTime);

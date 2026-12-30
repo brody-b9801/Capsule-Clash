@@ -124,6 +124,13 @@ public class ChangeMat : NetworkBehaviour
         damageFlashRoutine = StartCoroutine(DamageFlash());
     }
 
+    public void ResumeAfterSceneMove()
+    {
+        if (damageFlashRoutine == null) return;
+        damageFlashRoutine = null;
+        ApplyBaseMaterial();
+    }
+
     private void ApplyBaseMaterial()
     {
         if (renderer == null) return;

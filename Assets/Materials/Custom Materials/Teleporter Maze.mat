@@ -44,6 +44,8 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _UseGradients: 0
+    - _UseRimBands: 1
     - _CrossHatchAngle: 90
     - _CrossHatchThreshold: 0.3
     - _DynamicOutline: 0
@@ -74,7 +76,7 @@ Material:
     - _OutlineDistanceScale: 1
     - _OutlineLightModulation: 0
     - _OutlineScaleStartDistance: 0
-    - _OutlineSize: 0.004
+    - _OutlineSize: 0
     - _RampLevels: 4
     - _RimAlpha: 0.5
     - _RimBands: 8

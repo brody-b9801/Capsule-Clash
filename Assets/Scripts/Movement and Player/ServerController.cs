@@ -277,6 +277,10 @@ public class ServerController : MonoBehaviour {
     public int keysDelivered = 0;
     public static bool serverAnimationPlaying = false;
     private bool screenAnimationDone = false;
+    private bool charactersHidden = false;
+    private bool firstKillQueued = false;
+    private readonly HashSet<Renderer> hiddenRenderers = new HashSet<Renderer>();
+    private readonly Dictionary<CanvasGroup, (float alpha, bool blocksRaycasts)> hiddenUI = new Dictionary<CanvasGroup, (float alpha, bool blocksRaycasts)>();
 
     public bool serverIntroDone = false;
     private bool testingLocal = false;
@@ -307,7 +311,54 @@ public class ServerController : MonoBehaviour {
     }
 
     private void OnDestroy() {
-        if (Local == this) Local = null;
+        if (Local != this) return;
+        Local = null;
+        serverAnimationPlaying = false;
+        ShowCharacters();
+        ShowUI();
+    }
+
+    private void LateUpdate() {
+        if (charactersHidden) HideCharacters();
+    }
+
+    private void HideCharacters() {
+        charactersHidden = true;
+        foreach (DamageControl player in FindObjectsByType<DamageControl>(FindObjectsSortMode.None)) HideRenderers(player);
+        if (gun != null) HideRenderers(gun);
+    }
+
+    private void HideRenderers(Component root) {
+        foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true)) {
+            r.forceRenderingOff = true;
+            hiddenRenderers.Add(r);
+        }
+    }
+
+    private void HideUI() {
+        foreach (Canvas canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None)) {
+            if (!canvas.TryGetComponent(out CanvasGroup group)) group = canvas.gameObject.AddComponent<CanvasGroup>();
+            hiddenUI[group] = (group.alpha, group.blocksRaycasts);
+            group.alpha = 0f;
+            group.blocksRaycasts = false;
+        }
+    }
+
+    private void ShowUI() {
+        foreach (var entry in hiddenUI) {
+            if (entry.Key == null) continue;
+            entry.Key.alpha = entry.Value.alpha;
+            entry.Key.blocksRaycasts = entry.Value.blocksRaycasts;
+        }
+        hiddenUI.Clear();
+    }
+
+    private void ShowCharacters() {
+        if (!charactersHidden) return;
+        charactersHidden = false;
+        foreach (Renderer r in hiddenRenderers) if (r != null) r.forceRenderingOff = false;
+        hiddenRenderers.Clear();
+        foreach (DamageControl player in FindObjectsByType<DamageControl>(FindObjectsSortMode.None)) player.RefreshBodyVisibility();
     }
 
     public void Initialize(Camera camera) {
@@ -468,6 +519,8 @@ public class ServerController : MonoBehaviour {
         float elapsedTime = 0;
         serverAnimationPlaying = true;
         screenAnimationDone = true;
+        HideCharacters();
+        HideUI();
         Camera main = Camera.main;
 
         Quaternion startRot = main.transform.rotation;
@@ -481,7 +534,7 @@ public class ServerController : MonoBehaviour {
         Vector3 startPos = main.transform.position;
         Vector3 endPos = new Vector3(0, 2.25f, 50.5f);
 
-        Transform player = FindAnyObjectByType<PlayerMovement>().gameObject.transform;
+        Transform player = PlayerMovement.Local.transform;
 
         Vector3 playerStartPos = player.position;
         Vector3 playerEndPos = playerStartPos + (endPos - startPos);
@@ -534,6 +587,8 @@ public class ServerController : MonoBehaviour {
         player.position = playerStartPos;
         player.rotation = playerStartRot;
 
+        ShowCharacters();
+        ShowUI();
         serverAnimationPlaying = false;
     }
 
@@ -555,7 +610,8 @@ public class ServerController : MonoBehaviour {
 
     private void HandlePlatformEntry()
     {
-        if (FindAnyObjectByType<PlayerMovement>().onScreenPlatform)
+        if (serverAnimationPlaying) return;
+        if (PlayerMovement.Local.onScreenPlatform)
         {
             if (!screenAnimationDone) {
                 ResetServerState();
@@ -713,8 +769,14 @@ public class ServerController : MonoBehaviour {
         }
     }
 
+    public void ResumeAfterSceneMove() {
+        if (firstKillQueued) StartCoroutine(StartFirstKillScene());
+    }
+
     public IEnumerator StartFirstKillScene() {
+        firstKillQueued = true;
         while (ServerSpeaking || activeSceneCoroutine != null) yield return null;
+        firstKillQueued = false;
         yield return PlayLines(Script.FirstKill);
     }
 

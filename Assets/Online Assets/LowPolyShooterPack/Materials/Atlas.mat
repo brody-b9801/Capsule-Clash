@@ -172,7 +172,7 @@ Material:
     - _OutlineScaleDistance: 0.1
     - _OutlineScaleStartDistance: 0.5
     - _OutlineScreenSpace: 1
-    - _OutlineSize: 0.004
+    - _OutlineSize: 0
     - _OutlineThickness: 2
     - _PanelLineFrequency: 0.1
     - _PanelLineWidth: 0
@@ -235,6 +235,7 @@ Material:
     - _UseInkNoise: 0
     - _UsePanelLines: 0
     - _UsePosterize: 0
+    - _UseGradients: 0
     - _UseRimBands: 1
     - _UseRimHatch: 0
     - _UseShadowBands: 1

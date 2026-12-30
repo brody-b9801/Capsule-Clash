@@ -205,7 +205,7 @@ public class upgradeManager : NetworkBehaviour
 
     void Update()
     {
-        if (!IsOwner) return;
+        if (!IsOwner || ServerController.serverAnimationPlaying) return;
 
         if (Input.GetKeyDown(KeyCode.T))
         {
@@ -406,6 +406,12 @@ public class upgradeManager : NetworkBehaviour
     }
 
     private bool SufficientPoints() => upgradePoints.Value >= upgradeCost;
+
+    public void ResumeAfterSceneMove()
+    {
+        if (upgradeToggleCoroutine != null) upgradeToggleCoroutine = StartCoroutine(ToggleUpgradeWindow());
+        if (inventoryToggleCoroutine != null) inventoryToggleCoroutine = StartCoroutine(ToggleInventoryWindow());
+    }
 
     IEnumerator ToggleUpgradeWindow()
     {

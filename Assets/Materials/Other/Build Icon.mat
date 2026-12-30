@@ -37,6 +37,9 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _UseShadowBands: 1
+    - _UseGradients: 0
+    - _UseRimBands: 1
     - _FresnelBands: 3
     - _FresnelBrightness: 0
     - _FresnelPower: 0
@@ -46,7 +49,7 @@ Material:
     - _LowIntensity: 1
     - _OutlineDistanceScale: 1
     - _OutlineScaleStartDistance: 10
-    - _OutlineSize: 0.01
+    - _OutlineSize: 0
     - _RampLevels: 2
     - _RimAlpha: 0
     - _RimBands: 3

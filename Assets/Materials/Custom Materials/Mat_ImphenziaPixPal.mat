@@ -119,6 +119,8 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _UseGradients: 0
+    - _UseRimBands: 1
     - _AlphaClip: 0
     - _AlphaToMask: 0
     - _Blend: 0
@@ -150,7 +152,7 @@ Material:
     - _OutlineLightModulation: 0
     - _OutlineScaleStartDistance: 0
     - _OutlineScreenSpace: 1
-    - _OutlineSize: 0.004
+    - _OutlineSize: 0
     - _Parallax: 0.005
     - _QueueControl: 0
     - _QueueOffset: 0

@@ -2,6 +2,7 @@
 {
     Properties
     {
+        [Toggle] _UseGradients("Use Gradients Instead Of Bands", Float) = 0
         _Color("Global Color Modifier", Color) = (1, 1, 1, 1)
         _MainTex("Texture", 2D) = "white" {}
         _NormalTex("Normal Map", 2D) = "bump" {}
@@ -51,6 +52,7 @@
         _RimAlpha("Hard Edge Light Brightness", Range(0, 1)) = 0
         _RimPower("Hard Edge Light Size", Range(0, 1)) = 0.5
         _RimDropOff("Hard Edge Light Dropoff", Range(0, 1)) = 0.3
+        [Toggle] _UseRimBands("Enable Banded Edge Light", Float) = 1
         _RimBands("Hard Edge Light Bands", Range(2, 10)) = 3
 
         [Header(Specular Highlights)]
@@ -200,8 +202,10 @@
             float     _RimAlpha;
             float4    _RimColor;
             float     _RimDropOff;
+            float     _UseRimBands;
             int       _RimBands;
             float     _UseShadowBands;
+            float     _UseGradients;
             int       _ShadowBands;
             float     _ShadowBandSmoothness;
             float4    _SpecularColor;
@@ -285,7 +289,7 @@
 
                 // ── Banded shadow transition ───────────────────────────────
                 float bandedIntensity = shadowedIntensity;
-                if (_UseShadowBands > 0.5)
+                if ((_UseShadowBands > 0.5 && _UseGradients < 0.5))
                 {
                     int   shadowBandLevels = max(_ShadowBands - 1, 1);
                     float bandedValue      = round(shadowedIntensity * float(shadowBandLevels)) / float(shadowBandLevels);
@@ -309,7 +313,7 @@
                 }
 
                 // ── Quantize lighting intensity ────────────────────────────
-                float rampLevel      = round(bandedIntensity * float(levels));
+                float rampLevel      = (_UseShadowBands > 0.5 && _UseGradients < 0.5) ? round(bandedIntensity * float(levels)) : bandedIntensity * float(levels);
                 float lightIntensity = rampLevel / float(levels);
                 float lightMultiplier = _LowIntensity + ((_HighIntensity - _LowIntensity) / float(levels)) * rampLevel;
 
@@ -351,7 +355,7 @@
                 float rimRange        = max(_RimPower, 0.0001);
                 float rimFactor       = saturate((rimRange - factor) / rimRange);
                 int rimBandLevels     = max(_RimBands - 1, 1);
-                float rimBanded       = round(rimFactor * float(rimBandLevels)) / float(rimBandLevels);
+                float rimBanded       = (_UseRimBands > 0.5 && _UseGradients < 0.5) ? round(rimFactor * float(rimBandLevels)) / float(rimBandLevels) : rimFactor;
                 col.rgb = lerp(col.rgb, _RimColor.rgb, rimBanded * currentRimAlpha);
 
                 // ── Specular highlights ────────────────────────────────────
@@ -424,6 +428,7 @@
             float     _LowIntensity;
             float4    _LowColor;
             float     _UseShadowBands;
+            float     _UseGradients;
             int       _ShadowBands;
             float     _ShadowBandSmoothness;
             float4    _NormalDetailLitColor;
@@ -474,7 +479,7 @@
 
                 // ── Banded shadow transition ───────────────────────────────
                 float bandedIntensity = shadowedIntensity;
-                if (_UseShadowBands > 0.5)
+                if ((_UseShadowBands > 0.5 && _UseGradients < 0.5))
                 {
                     int   shadowBandLevels = max(_ShadowBands - 1, 1);
                     float bandedValue      = round(shadowedIntensity * float(shadowBandLevels)) / float(shadowBandLevels);
@@ -498,7 +503,7 @@
                 }
 
                 // ── Quantize lighting intensity ────────────────────────────
-                float rampLevel      = round(bandedIntensity * float(levels));
+                float rampLevel      = (_UseShadowBands > 0.5 && _UseGradients < 0.5) ? round(bandedIntensity * float(levels)) : bandedIntensity * float(levels);
                 float lightIntensity = rampLevel / float(levels);
                 float lightMultiplier = _LowIntensity + ((_HighIntensity - _LowIntensity) / float(levels)) * rampLevel;
 

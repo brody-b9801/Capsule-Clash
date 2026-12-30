@@ -28,7 +28,10 @@ public class WallFinished : MonoBehaviour
             if (_children[i].name == "Cube")
                 _cubeRenderer = _children[i].GetComponent<MeshRenderer>();
         }
+    }
 
+    private void Start()
+    {
         StartCoroutine(SettleFailsafe());
     }
 

@@ -73,6 +73,9 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _UseShadowBands: 1
+    - _UseGradients: 0
+    - _UseRimBands: 1
     - _BumpScale: 1
     - _Cutoff: 0.5
     - _DetailNormalMapScale: 1
@@ -90,7 +93,7 @@ Material:
     - _OcclusionStrength: 1
     - _OutlineDistanceScale: 0.1
     - _OutlineScaleStartDistance: 0
-    - _OutlineSize: 0.004
+    - _OutlineSize: 0
     - _Parallax: 0.02
     - _RampLevels: 5
     - _RimAlpha: 0

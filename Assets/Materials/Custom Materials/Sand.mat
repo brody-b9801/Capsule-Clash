@@ -271,6 +271,7 @@ Material:
     - _UseCrossHatch: 1
     - _UseFlatShading: 1
     - _UseFresnelDots: 0
+    - _UseGradients: 0
     - _UseHighlightDots: 0
     - _UseNormalDetails: 1
     - _UseRimBands: 1
