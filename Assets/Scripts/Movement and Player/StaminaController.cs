@@ -17,8 +17,6 @@ public class StaminaController : MonoBehaviour
 
     public bool canSprint = true;
     public static bool zoomOut = false;
-    private float currentStamina;
-    public float CurrentStamina => currentStamina;
     public float MaxStamina => maxStamina;
     private Color yellow;
     private Color red;
@@ -28,7 +26,6 @@ public class StaminaController : MonoBehaviour
     {
         CacheUIElements();
         Local = this;
-        currentStamina = maxStamina;
         yellow = new Color32(255, 220, 105, 255);
         red = new Color32(255, 112, 112, 255);
         barImage = staminaBar.GetComponent<Image>();
@@ -63,16 +60,18 @@ public class StaminaController : MonoBehaviour
 	        zoomOut = false;
         }
 
-        UpdateStaminaBar(stamina);
-
 	    if (stamina <= 0.0f) {
 		    result.canSprint = false;
 	    } else if (stamina >= 100f) {
 		    result.canSprint = true;
 	    }	
+    
+        if (owner)
+        {
+            canSprint = result.canSprint;
+            UpdateStaminaBar(stamina);
+        }
     }
-
-    //public void SetStamina(float val) => currentStamina = val;
 
     public void UpdateStaminaBar(float currentStamina)
     {
