@@ -127,7 +127,7 @@ Material:
     - _OutlineLightModulation: 0.073
     - _OutlineScaleStartDistance: 0
     - _OutlineScreenSpace: 1
-    - _OutlineSize: 0.004
+    - _OutlineSize: 0
     - _PanelLineFrequency: 1
     - _PanelLineWidth: 0.005
     - _Parallax: 0.02
@@ -172,6 +172,7 @@ Material:
     - _UseInkNoise: 1
     - _UsePanelLines: 0
     - _UsePosterize: 0
+    - _UseGradients: 0
     - _UseRimBands: 1
     - _UseRimHatch: 0
     - _UseShadowBands: 1

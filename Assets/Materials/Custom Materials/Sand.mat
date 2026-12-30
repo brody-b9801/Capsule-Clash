@@ -273,6 +273,7 @@ Material:
     - _UseFresnelDots: 0
     - _UseHighlightDots: 0
     - _UseNormalDetails: 1
+    - _UseGradients: 0
     - _UseRimBands: 1
     - _UseRimHatch: 0
     - _UseShadowBands: 1

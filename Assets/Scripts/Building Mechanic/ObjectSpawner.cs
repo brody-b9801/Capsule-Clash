@@ -99,6 +99,11 @@ public class ObjectSpawner : NetworkBehaviour
         base.OnStopServer();
     }
 
+    public void ResumeAfterSceneMove()
+    {
+        if (_supportLoopOwner == this) StartCoroutine(CheckSupportLoop());
+    }
+
     private static bool _claimSetInitialized;
 
     public override void OnStartClient()

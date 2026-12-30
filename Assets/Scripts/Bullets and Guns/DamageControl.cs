@@ -342,6 +342,19 @@ public class DamageControl : NetworkBehaviour
         teleportProtected.Value = false;
     }
 
+    public void ResumeAfterSceneMove()
+    {
+        if (IsServerInitialized)
+        {
+            spawnProtectionFailsafe = null;
+            teleportProtectionRoutine = null;
+            if (spawnProtected.Value) GrantSpawnProtection();
+            if (teleportProtected.Value) GrantTeleportProtection();
+        }
+        if (revealRoutine != null) revealRoutine = StartCoroutine(RevealBody());
+        if (blinkRoutine != null) blinkRoutine = StartCoroutine(BlinkWhileProtected());
+    }
+
     private void OnProtectionChanged(bool prev, bool next, bool asServer)
     {
         if (asServer || IsOwner) return;

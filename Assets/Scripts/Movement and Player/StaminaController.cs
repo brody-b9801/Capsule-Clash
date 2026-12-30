@@ -86,6 +86,12 @@ public class StaminaController : MonoBehaviour
         } 
     }
 
+    public void ResumeAfterSceneMove()
+    {
+        lowStaminaWarningPlayed = false;
+        barImage.color = yellow;
+    }
+
     IEnumerator staminaLowAnim()
     {
         lowStaminaWarningPlayed = true;

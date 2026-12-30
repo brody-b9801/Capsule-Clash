@@ -135,6 +135,10 @@ public class Shooting : NetworkBehaviour
     private bool      clickStartedOverUI = false;
     private bool      canChangeGun   = true;
     private bool      changingGun    = false;
+    private currGun   pendingGun;
+    private float     gunChangeTime;
+    private float     reloadEndTime;
+    private readonly List<(ParticleSystem particle, Transform parent)> playingMuzzles = new List<(ParticleSystem particle, Transform parent)>();
 
     private Camera    cam2;
     private Camera    mainCamera;
@@ -160,6 +164,7 @@ public class Shooting : NetworkBehaviour
 
     private const int   ShotgunPellets = 9;
     private const float GunSwapMinTime = 0.5f;
+    private const float GunChangeDuration = 1f;
 
     private readonly Vector3[] singleSpread = new Vector3[1];
     private readonly Vector3[] pelletSpreads = new Vector3[ShotgunPellets];
@@ -596,30 +601,71 @@ public class Shooting : NetworkBehaviour
 
     private IEnumerator ReturnParticleAfterPlay(ParticleSystem ps, Transform defaultParent)
     {
+        playingMuzzles.Add((ps, defaultParent));
         yield return new WaitWhile(() => ps != null && ps.IsAlive(true));
+        playingMuzzles.Remove((ps, defaultParent));
         if (ps != null)
             _muzzlePool.Return(ps, _muzzlePoolRoot);
+    }
+
+    public void ResumeAfterSceneMove()
+    {
+        (ParticleSystem particle, Transform parent)[] muzzles = playingMuzzles.ToArray();
+        playingMuzzles.Clear();
+        foreach ((ParticleSystem particle, Transform parent) in muzzles)
+            StartCoroutine(ReturnParticleAfterPlay(particle, parent));
+
+        if (!IsOwner) return;
+        alphaVal = 0f;
+        if (reloading) StartCoroutine(FinishReload());
+        if (!canChangeGun) StartCoroutine(FinishGunChange());
     }
 
     public IEnumerator gunChangeAnim(currGun newGun)
     {
         isShooting      = false;
         Shaker.shooting = false;
-        float time      = 0f;
-        float totalTime = 1f;
+        gunChangeTime   = 0f;
+        pendingGun      = newGun;
         canChangeGun    = false;
         canShoot        = false;
         if (SoundManager.Local != null) SoundManager.Local.Play(SoundId.GunDown, transform.position);
+        yield return FinishGunChange();
+    }
 
-        while (time < totalTime / 2f)
+    private IEnumerator FinishGunChange()
+    {
+        while (gunChangeTime < GunChangeDuration / 2f)
         {
-            changeOffset    = Mathf.Cos((time / totalTime) * 2f * Mathf.PI) * 0.5f - 0.5f;
-            changeRotOffset = Mathf.Sin((time / totalTime) * Mathf.PI) * 90f;
-            time += Time.deltaTime;
+            StepGunChange();
             yield return null;
         }
 
-        currentGun = newGun;
+        if (currentGun != pendingGun) SwapGun();
+
+        while (gunChangeTime < GunChangeDuration)
+        {
+            StepGunChange();
+            yield return null;
+        }
+
+        canShoot        = true;
+        canChangeGun    = true;
+        changeOffset    = 0f;
+        changeRotOffset = 0f;
+    }
+
+    private void StepGunChange()
+    {
+        float progress  = gunChangeTime / GunChangeDuration;
+        changeOffset    = Mathf.Cos(progress * 2f * Mathf.PI) * 0.5f - 0.5f;
+        changeRotOffset = Mathf.Sin(progress * Mathf.PI) * 90f;
+        gunChangeTime  += Time.deltaTime;
+    }
+
+    private void SwapGun()
+    {
+        currentGun = pendingGun;
         if (PlayerMovement.Local != null) PlayerMovement.Local.ReplayAimLerp();
         if (SoundManager.Local != null) SoundManager.Local.Play(SoundId.GunUp, transform.position);
 
@@ -659,19 +705,6 @@ public class Shooting : NetworkBehaviour
         ServerGunSkin(currentGun,
             gunThing_g1.transform.position - new Vector3(0f, 0.35f, 0f),
             gunThing_g1.transform.rotation, false);
-
-        while (time < totalTime)
-        {
-            changeOffset    = Mathf.Cos((time / totalTime) * 2f * Mathf.PI) * 0.5f - 0.5f;
-            changeRotOffset = Mathf.Sin((time / totalTime) * Mathf.PI) * 90f;
-            time += Time.deltaTime;
-            yield return null;
-        }
-
-        canShoot        = true;
-        canChangeGun    = true;
-        changeOffset    = 0f;
-        changeRotOffset = 0f;
     }
 
     IEnumerator EnableDisable()
@@ -712,7 +745,13 @@ public class Shooting : NetworkBehaviour
     IEnumerator waitReload()
     {
         reloading = true;
-        yield return new WaitForSeconds(CurrentReloadDuration);
+        reloadEndTime = Time.time + CurrentReloadDuration;
+        yield return FinishReload();
+    }
+
+    private IEnumerator FinishReload()
+    {
+        yield return new WaitForSeconds(reloadEndTime - Time.time);
 
         CurrentAmmo() = MaxAmmo(currentGun);
 
