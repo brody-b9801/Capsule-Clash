@@ -278,6 +278,7 @@ public class ServerController : MonoBehaviour {
     public static bool serverAnimationPlaying = false;
     private bool screenAnimationDone = false;
     private bool charactersHidden = false;
+    private bool firstKillQueued = false;
     private readonly HashSet<Renderer> hiddenRenderers = new HashSet<Renderer>();
     private readonly Dictionary<CanvasGroup, (float alpha, bool blocksRaycasts)> hiddenUI = new Dictionary<CanvasGroup, (float alpha, bool blocksRaycasts)>();
 
@@ -768,8 +769,14 @@ public class ServerController : MonoBehaviour {
         }
     }
 
+    public void ResumeAfterSceneMove() {
+        if (firstKillQueued) StartCoroutine(StartFirstKillScene());
+    }
+
     public IEnumerator StartFirstKillScene() {
+        firstKillQueued = true;
         while (ServerSpeaking || activeSceneCoroutine != null) yield return null;
+        firstKillQueued = false;
         yield return PlayLines(Script.FirstKill);
     }
 

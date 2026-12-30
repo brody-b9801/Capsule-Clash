@@ -26,6 +26,10 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _OutlineSize: 0
+    - _UseShadowBands: 1
+    - _UseGradients: 0
+    - _UseRimBands: 1
     - _HighIntensity: 1.5
     - _LowIntensity: 1.6
     - _RimAlpha: 0

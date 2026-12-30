@@ -407,6 +407,12 @@ public class upgradeManager : NetworkBehaviour
 
     private bool SufficientPoints() => upgradePoints.Value >= upgradeCost;
 
+    public void ResumeAfterSceneMove()
+    {
+        if (upgradeToggleCoroutine != null) upgradeToggleCoroutine = StartCoroutine(ToggleUpgradeWindow());
+        if (inventoryToggleCoroutine != null) inventoryToggleCoroutine = StartCoroutine(ToggleInventoryWindow());
+    }
+
     IEnumerator ToggleUpgradeWindow()
     {
         upgradeWindow.SetActive(true);

@@ -643,7 +643,13 @@ public class PlayerMovement : TickNetworkBehaviour {
     private IEnumerator ResumeAfterMigration() {
         if (!global::SceneManager.Instance.TryGetActiveScene(global::SceneManager.DesertScene, out _)) yield return WaitForDesert();
         ChangeScene(global::SceneManager.DesertScene, desertInfo);
-        while (arrivalPending) yield return null;
+        restoringMigration = true;
+        StartCoroutine(FinishMigration());
+    }
+
+    private IEnumerator FinishMigration() {
+        do yield return null; while (arrivalPending);
+        restoringMigration = false;
         RestoreMigrationPosition();
     }
 
@@ -811,6 +817,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         global::SceneManager.SceneLoaded -= OnSceneLoadedAsOwner;
     }
 
+    private bool restoringMigration;
     private static Vector3 migrationPosition;
     private static float migrationYaw;
     private static float migrationPositionTime = float.NegativeInfinity;
@@ -1744,10 +1751,10 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (global::SceneManager.Instance.InCombatScene && combatSceneLight != null)
             combatSceneLight.transform.localScale = (target.name == "Desert") ? Vector3.one * 150f : Vector3.zero;
         teleportReadyTime = Time.time + 2f + DamageControl.TeleportProtectionTime;
-        StartCoroutine(teleTrue());
         transferring = false;
         RetroDither.isTeleporting = true;
         if (IsServerInitialized && global::SceneManager.Instance.TryGetHostScene(target.scene, out Scene hostScene)) EnterHostScene(hostScene);
+        StartCoroutine(teleTrue());
         simState.position = destination.position + new Vector3(0f, heightOffset, 0f);
         transform.position = simState.position;
         characterController.enabled = true;
@@ -1832,6 +1839,39 @@ public class PlayerMovement : TickNetworkBehaviour {
         ServerManager.Objects.RebuildObservers(NetworkObject);
         if (global::SceneManager.Instance.IsHostScene(previous))
             SceneManager.RemoveConnectionsFromScene(new[] { Owner }, previous);
+        ResumeAfterSceneMove();
+    }
+
+    private void ResumeAfterSceneMove() {
+        GetComponent<DamageControl>().ResumeAfterSceneMove();
+        GetComponent<ObjectSpawner>().ResumeAfterSceneMove();
+        GetComponent<ChangeMat>().ResumeAfterSceneMove();
+        GetComponent<Shooting>().ResumeAfterSceneMove();
+        if (!IsOwner) return;
+
+        sc.ResumeAfterSceneMove();
+        serverController.ResumeAfterSceneMove();
+        Upgrades.ResumeAfterSceneMove();
+
+        invulnerableRoutine = null;
+        healParticles.healing = false;
+        landingCameraOffset = Vector3.zero;
+        ResetGunPoseLerps();
+        if (restoringMigration) StartCoroutine(FinishMigration());
+    }
+
+    private void ResetGunPoseLerps() {
+        lerpingWalk = false;
+        lerpingWalkDone = false;
+        lerpingWalkEnd = false;
+        lerpingWalkDoneEnd = false;
+        lerpingAim = false;
+        lerpingAimDone = false;
+        lerpingAimEnd = false;
+        lerpingAimDoneEnd = false;
+        lerpingJump = false;
+        lerpingJumpTwo = false;
+        jumpOffsetTwo = 0f;
     }
 
     [ServerRpc]

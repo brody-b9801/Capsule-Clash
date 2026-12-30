@@ -2,6 +2,7 @@ Shader "FlexibleCelShader/Comic Book Style"
 {
     Properties
     {
+        [Toggle] _UseGradients("Use Gradients Instead Of Bands", Float) = 0
         _Color("Global Color Modifier", Color) = (1, 1, 1, 1)
         _MainTex("Texture", 2D) = "white" {}
         _EmmisTex("Emission", 2D) = "black" {}
@@ -40,6 +41,7 @@ Shader "FlexibleCelShader/Comic Book Style"
         _RimAlpha("Hard Edge Light Brightness", Range(0, 1)) = 0
         _RimPower("Hard Edge Light Size", Range(0, 1)) = 0.5
         _RimDropOff("Hard Edge Light Dropoff", Range(0, 1)) = 0.3
+        [Toggle] _UseRimBands("Enable Banded Edge Light", Float) = 1
         _RimBands("Hard Edge Light Bands", Range(2, 10)) = 3
     }
 
@@ -186,8 +188,10 @@ Shader "FlexibleCelShader/Comic Book Style"
             float     _RimAlpha;
             float4    _RimColor;
             float     _RimDropOff;
+            float     _UseRimBands;
             int       _RimBands;
             float     _UseShadowBands;
+            float     _UseGradients;
             int       _ShadowBands;
             float     _ShadowBandSmoothness;
 
@@ -196,7 +200,7 @@ Shader "FlexibleCelShader/Comic Book Style"
             float ToonRamp(float x)
             {
                 x = saturate(x);
-                if (_UseShadowBands < 0.5)
+                if (_UseShadowBands < 0.5 || _UseGradients > 0.5)
                     return x;
 
                 float steps  = max((float)_ShadowBands - 1.0, 1.0);
@@ -267,7 +271,7 @@ Shader "FlexibleCelShader/Comic Book Style"
                 float rimRange        = max(_RimPower, 0.0001);
                 float rimFactor       = saturate((rimRange - rimDot) / rimRange);
                 int   rimBandLevels   = max(_RimBands - 1, 1);
-                float rimBanded       = round(rimFactor * float(rimBandLevels)) / float(rimBandLevels);
+                float rimBanded       = (_UseRimBands > 0.5 && _UseGradients < 0.5) ? round(rimFactor * float(rimBandLevels)) / float(rimBandLevels) : rimFactor;
                 col.rgb = lerp(col.rgb, _RimColor.rgb, rimBanded * currentRimAlpha);
 
                 // ── Emission ──────────────────────────────────────────────
@@ -325,13 +329,14 @@ Shader "FlexibleCelShader/Comic Book Style"
             float     _HighIntensity;
             float4    _HighColor;
             float     _UseShadowBands;
+            float     _UseGradients;
             int       _ShadowBands;
             float     _ShadowBandSmoothness;
 
             float ToonRamp(float x)
             {
                 x = saturate(x);
-                if (_UseShadowBands < 0.5)
+                if (_UseShadowBands < 0.5 || _UseGradients > 0.5)
                     return x;
 
                 float steps  = max((float)_ShadowBands - 1.0, 1.0);
