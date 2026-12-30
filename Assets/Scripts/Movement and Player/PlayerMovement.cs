@@ -176,6 +176,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     private float breatheAimScale = 1f;
     [SerializeField] private Material selfMaterial;
     public float elapsedHealTime;
+    private Coroutine healRoutine;
 
     public GameObject usernameDisplay;
     [Header("Movement Physics")]
@@ -264,7 +265,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         }
         MoveInput input = new MoveInput(_horizontal, _vertical, _jump,
             !frozen && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)), !frozen && isAiming,
-            !frozen && Input.GetKey(KeyCode.Q), _respawn, currentCameraRotationY, currentCameraRotationX);
+            !frozen && CanHeal(), _respawn, currentCameraRotationY, currentCameraRotationX);
         input.Frozen = frozen;
         input.SpeedMultiplier = PlayerMovement.Local.Upgrades.speedMultiplier.Value;
         input.JumpMultiplier = PlayerMovement.Local.Upgrades.jumpMultiplier.Value;
@@ -276,6 +277,9 @@ public class PlayerMovement : TickNetworkBehaviour {
         _respawn = false;
         return input;
     }
+
+    private bool CanHeal() => Input.GetKey(KeyCode.Q) && !Shooting.Local.reloading && !CameraZoom.moving && !Shaker.shooting
+        && DamageControl.Local != null && DamageControl.Local.health.Value < 180.0f;
 
     public Vector3 GetVelocity() => new Vector3(simState.movement.x, simState.verticalVelocity, simState.movement.z);
 
@@ -1328,9 +1332,9 @@ public class PlayerMovement : TickNetworkBehaviour {
     {
 
 
-        if (IsOwner && input.Heal && !Shooting.Local.reloading && !CameraZoom.moving && !Shaker.shooting
-            && result.isGrounded && !result.isHealing && DamageControl.Local != null && DamageControl.Local.health.Value < 180.0f)
-            StartCoroutine(stationaryHealing());
+        result.isHealing = input.Heal && result.isGrounded;
+        if (IsOwner && !_simReplaying && result.isHealing && healRoutine == null)
+            healRoutine = StartCoroutine(stationaryHealing());
 
         if (input.Sprint && result.isGrounded && result.canSprint && !input.Aim) {
             result.isSprinting = true;
@@ -1796,6 +1800,8 @@ public class PlayerMovement : TickNetworkBehaviour {
         Upgrades.ResumeAfterSceneMove();
 
         invulnerableRoutine = null;
+        if (healRoutine != null) StopCoroutine(healRoutine);
+        healRoutine = null;
         healParticles.healing = false;
         landingCameraOffset = Vector3.zero;
         ResetGunPoseLerps();
@@ -2000,20 +2006,20 @@ public class PlayerMovement : TickNetworkBehaviour {
 
     IEnumerator stationaryHealing() {
         elapsedHealTime = 0f;
-        while (elapsedHealTime < DamageControl.HealChannelTime / PlayerMovement.Local.Upgrades.regenSpeedMultiplier.Value) {
-            healParticles.healing = true;
-            if (!(Input.GetKey(KeyCode.Q) && !CameraZoom.moving && !Shaker.shooting
-                  && DamageControl.Local != null && DamageControl.Local.health.Value < 180.0f && isGrounded && !Shooting.Local.reloading)) {
-                healParticles.healing = false;
-                yield break;
-            }
+        healParticles.healing = true;
+        yield return null;
+        while (simState.isHealing) {
             elapsedHealTime += Time.deltaTime;
+            if (elapsedHealTime >= DamageControl.HealChannelTime / Upgrades.regenSpeedMultiplier.Value) {
+                elapsedHealTime = 0f;
+                if (DamageControl.Local != null) DamageControl.Local.ServerHeal();
+                if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Heal);
+                HealthController.healAnim = true;
+            }
             yield return null;
         }
         healParticles.healing = false;
-        if (DamageControl.Local != null) DamageControl.Local.ServerHeal();
-        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Heal);
-        HealthController.healAnim = true;
+        healRoutine = null;
     }
 
     public void ReplayAimLerp() {
