@@ -110,3 +110,15 @@ FISHNET_MIGRATION.md
 /Assets/Sounds/Licensed Sounds.meta
 /Assets/Online Assets
 /Assets/Online Assets.meta
+
+# Third-party assets that can't be redistributed, see webpage/assets.html
+/Assets/Resources/Plugins/
+/Assets/Resources/Plugins.meta
+/Assets/Resources/WebGLTemplates/
+/Assets/Resources/WebGLTemplates.meta
+/Assets/Resources/AlterunaConfig.asset
+/Assets/Resources/AlterunaConfig.asset.meta
+/Assets/Resources/CCOverbyteOn*
+/Packages/com.blockadelabs.sdk/
+/Assets/Prefabs/UI-Menus/d77c0cc629164202b994da7e203115fc.blend.blend
+/Assets/Prefabs/UI-Menus/d77c0cc629164202b994da7e203115fc.blend.blend.meta
