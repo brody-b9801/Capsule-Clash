@@ -7,10 +7,14 @@ using UnityEngine;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.IO;
+using System.Linq;
 
 public class PostBuild
 {
-    public static readonly string[] Scenes = { "Assets/Scenes/CombatScene.unity" }; //Change when boss scene added
+    public static string[] Scenes => EditorBuildSettings.scenes
+        .Where(scene => scene.enabled)
+        .Select(scene => scene.path)
+        .ToArray();
 
     [MenuItem("Build/Windows Client Server")]
     public static void Build()

@@ -120,17 +120,17 @@ Please feel free to clone this repo and modify the game. I please ask that you d
 ### Requirements
 
 - **Unity 6000.3.17f1** (Unity 6)
-- **[Git LFS](https://git-lfs.com/)**, large assets are stored with LFS
 
 ### Setup
 
+> **Note:** Third-party asset packs and sounds aren't included in this repo because their licenses don't allow redistributing them, so a fresh clone will have missing models, materials, and audio. See the [list of assets used](https://brody-b9801.github.io/Capsule-Clash/assets.html) to download them yourself.
+
 ```bash
-git lfs install
 git clone https://github.com/brody-b9801/Capsule-Clash.git
 ```
 
 1. Open the folder in Unity Hub with the version above.
-2. Open `Assets/Scenes/CombatScene.unity`.
+2. Open `Assets/Scenes/BaseScene.unity`.
 
 ### Playing locally
 
@@ -141,7 +141,9 @@ The client connects to the address and port set on the `RoomMenu` component (def
 
 ### CI
 
-`.github/workflows/gameci.yml` builds the Windows client with [GameCI](https://game.ci/) on a self-hosted Windows runner (label `unity_windows`), checks out LFS assets, and uploads the build to Steam. Runs manually from the Actions tab.
+> **Note:** Builds don't currently work from this repo, since the third-party assets they need aren't included.
+
+`.github/workflows/gameci.yml` builds the Windows client with [GameCI](https://game.ci/) on a self-hosted Windows runner (label `unity_windows`) and uploads the build as a GitHub Actions artifact. Runs manually from the Actions tab.
 
 Needs Repository secrets:
 
