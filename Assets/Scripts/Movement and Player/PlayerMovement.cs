@@ -22,28 +22,22 @@ public class PlayerMovement : TickNetworkBehaviour {
     [SerializeField] private float maxLookDownAngle = 80.0f;
     private Camera playerCamera;
     [SerializeField] private Transform gun;
-    public static Vector3 gunRotation;
-    public bool isGrounded = false;
-    public bool fastAir = false;
+    public bool isGrounded => simState.isGrounded;
     public static float currentCameraRotationX = 0.0f;
     private float currentCameraRotationY = 0.0f;
     public bool isAiming = false;
-    public bool isSprinting = false;
+    public bool isSprinting => simState.isSprinting;
     private StaminaController sc;
-    public Vector3 newPosition;
-    public Vector3 movement = Vector3.zero;
-    private Vector3 slideMovement = Vector3.zero;
+    public Vector3 movement => simState.movement;
     private float _horizontal;
     private float _vertical;
     private bool _jump;
-    private bool _dash;
     private bool _respawn;
     public static bool started = false;
     [SerializeField] private GameObject capsuleCollider;
     [SerializeField] private Transform playerTransform;
     private Vector3 lastPosition;
     private Vector3 velocityTransform;
-    [SerializeField] private Transform bulletHole;
     private float newAlpha = 0.0f;
     private float newAlpha1 = 0.0f;
     private Vector3 spawn;
@@ -54,8 +48,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     private Transform akm;
     private Vector3 akmBaseLocalPos;
     private Vector3 akmBaseLocalRot;
-    [SerializeField] private float forceMod;
-    public bool onSlope;
+    public bool onSlope => simState.isGrounded && Vector3.Angle(Vector3.up, simState.floorNormal) > 1f;
     private GameObject portal1A;
     private GameObject portal1B;
     private GameObject portal2A;
@@ -69,20 +62,15 @@ public class PlayerMovement : TickNetworkBehaviour {
     private GameObject combatSceneLight;
     [SerializeField] private float launchForce;
     [SerializeField] private float dashForce = 10.0f;
-    private int dashes = 0;
     private const float DashRegenTime = 10f;
     private readonly SyncVar<bool> canDash = new SyncVar<bool>(
         true, new SyncTypeSettings(WritePermission.ServerOnly, ReadPermission.OwnerOnly));
     private readonly SyncVar<float> dashReloadModifier = new SyncVar<float>(
         1f, new SyncTypeSettings(WritePermission.ServerOnly, ReadPermission.OwnerOnly));
-    public bool jumpedLast = false;
     public bool isTeleporting = false;
-    public float newVelocityY;
-    private bool groundedPrev; 
     private bool pendingLanding; 
     private float airTime;
     private const float MinLandSoundAirTime = 0.2f;
-    private float jumpBufferTimer;
     private ServerOutput simState;
     private float SimDelta => (float)TimeManager.TickDelta;
     private Vector3 _camPrevTickPos;
@@ -94,7 +82,6 @@ public class PlayerMovement : TickNetworkBehaviour {
     private bool _simReplaying;
     private readonly List<(uint tick, System.Action apply)> _pendingServerChanges = new List<(uint tick, System.Action apply)>();
     private CharacterController characterController;
-    private bool resetPrev = false;
     private Transform gunThing;
     [SerializeField] private float targetWalkXPos;
     [SerializeField] private float targetWalkYPos;
@@ -111,7 +98,6 @@ public class PlayerMovement : TickNetworkBehaviour {
     public static float jumpOffset;
     private float jumpOffsetTwo;
     private bool lerpingJump = false;
-    private bool lerpingJumpTwo = false;
 
     private static int _groundMask = -1;
     private static int GroundMask { get { if (_groundMask == -1) _groundMask = LayerMask.GetMask("Default", "BuildNoColPlayer"); return _groundMask; } }
@@ -157,10 +143,9 @@ public class PlayerMovement : TickNetworkBehaviour {
     private Vector3 aimVectorRot = Vector3.zero;
     private Vector3 walkVectorPos = Vector3.zero;
     private Vector3 walkVectorRot = Vector3.zero;
-    public Vector3 dashVector;
+    public Vector3 dashVector => simState.dashVector;
     public static float dashFOV = 0;
     private TextMeshProUGUI dt;
-    private Coroutine dashRoutine;
     private RectTransform dashIcon;
     public bool canTakeDamage = true;
     private Coroutine invulnerableRoutine;
@@ -169,13 +154,11 @@ public class PlayerMovement : TickNetworkBehaviour {
     public float unstuckDistance = 0.1f;
     private int maxUnstuckAttempts = 30;
     private List<Vector3> spawnVectors = new List<Vector3>();
-    public int hitCount = 0;
     public GameObject respawnScreen;
     public bool dead => simState.dead;
     public bool onSand() => simState.onSand;
     public bool onIce() => simState.onIce;
     private bool unstuckFail = false;
-    private float lastGroundedHeight;
     private float sideTilt;
     private float targetSideTilt;
     public string username;
@@ -193,6 +176,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     private float breatheAimScale = 1f;
     [SerializeField] private Material selfMaterial;
     public float elapsedHealTime;
+    private Coroutine healRoutine;
 
     public GameObject usernameDisplay;
     [Header("Movement Physics")]
@@ -204,9 +188,6 @@ public class PlayerMovement : TickNetworkBehaviour {
     [SerializeField] private float airDeceleration = 2f;
     [SerializeField] private float friction = 8f;
     [SerializeField] private float iceFriction = 0.4f;
-    [SerializeField] private float sprintAccelerationMultiplier = 1.5f;
-    [SerializeField] private float airControlMultiplier = 0.5f;
-    [SerializeField] private float overspeedDamping = 10f;
 
     private Vector3 wishDir = Vector3.zero;
     public static float percentAccelerated;
@@ -216,7 +197,6 @@ public class PlayerMovement : TickNetworkBehaviour {
     [SerializeField] private float sprintFOVBoost = 5f;
     [SerializeField] private float landingCameraShake = 0.15f;
     [SerializeField] private float velocityBasedTilt = 2f;
-    [SerializeField] private float momentumCameraSway = 0.5f;
     [SerializeField] private float maxFOVBoost = 25f;
 
     private float baseFOV = 70f;
@@ -227,7 +207,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     private Vector3 landingCameraOffset = Vector3.zero;
 
 
-    public string currDimension = "Desert";
+    public string currDimension => simState.currDimension;
     private readonly SyncVar<float> gravity = new SyncVar<float>(
         9.81f, new SyncTypeSettings(WritePermission.ServerOnly, ReadPermission.OwnerOnly));
     private readonly SyncVar<bool> canBuild = new SyncVar<bool>(
@@ -251,7 +231,6 @@ public class PlayerMovement : TickNetworkBehaviour {
     public Material spaceSky;
     public Material iceSky;
     public Material serverSky;
-    public Vector3 shotBoost;
     private GunThingAnim gunRenderer;
     private MeshRenderer usernameRenderer;
     private int displayedDashes = -1;
@@ -262,7 +241,6 @@ public class PlayerMovement : TickNetworkBehaviour {
     public upgradeManager Upgrades { get; private set; }
     private Shooting localShooting;
     private ObjectSpawner localSpawner;
-    NetworkManager networkManager;
     private const int SharedMatch = 69420;
     private const int NoMatch = -1;
     private int currentMatch = NoMatch;
@@ -270,31 +248,38 @@ public class PlayerMovement : TickNetworkBehaviour {
     private float _getHorizontal() => Input.GetAxisRaw("Horizontal");
     private float _getVertical() => Input.GetAxisRaw("Vertical");
     private bool _getJump() => Input.GetKeyDown(KeyCode.Space);
-    private bool _getDash() => Input.GetKeyDown(KeyCode.Space);
 
     private void CacheInputs() {
         _horizontal = _getHorizontal();
         _vertical = _getVertical();
         _jump |= _getJump();
-        _dash = _getDash();
         _respawn |= Input.GetKeyDown(KeyCode.R);
     }
 
     private MoveInput BuildMoveInput() {
+        bool frozen = ServerController.serverAnimationPlaying;
+        if (frozen) {
+            _horizontal = 0f;
+            _vertical = 0f;
+            _jump = false;
+        }
         MoveInput input = new MoveInput(_horizontal, _vertical, _jump,
-            Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift), isAiming,
-            Input.GetKey(KeyCode.Q), _respawn, currentCameraRotationY, currentCameraRotationX);
+            !frozen && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)), !frozen && isAiming,
+            !frozen && CanHeal(), _respawn, currentCameraRotationY, currentCameraRotationX);
+        input.Frozen = frozen;
         input.SpeedMultiplier = PlayerMovement.Local.Upgrades.speedMultiplier.Value;
         input.JumpMultiplier = PlayerMovement.Local.Upgrades.jumpMultiplier.Value;
         input.DashForceMultiplier = PlayerMovement.Local.Upgrades.dashForceMultiplier.Value;
         input.DashRegenMultiplier = PlayerMovement.Local.Upgrades.dashRegenMultiplier.Value;
         input.StaminaRegenMultiplier = PlayerMovement.Local.Upgrades.staminaRegenMultiplier.Value;
-        input.CanSprint = StaminaController.Local.canSprint;
         if (input.Respawn && dead) input.RespawnPosition = ChooseRespawnPosition();
         _jump = false;
         _respawn = false;
         return input;
     }
+
+    private bool CanHeal() => Input.GetKey(KeyCode.Q) && !Shooting.Local.reloading && !CameraZoom.moving && !Shaker.shooting
+        && DamageControl.Local != null && DamageControl.Local.health.Value < 180.0f;
 
     public Vector3 GetVelocity() => new Vector3(simState.movement.x, simState.verticalVelocity, simState.movement.z);
 
@@ -392,11 +377,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     private DimensionInfo[] allDimensions;
     private DimensionInfo pendingDimension;
     private string pendingArrival;
-    Vector3 floorNormal = Vector3.up;
     Collider floorCollider;
-    [SerializeField] private float ledgeSupportFraction = 0.5f;
-    [SerializeField] private float ledgeDropTolerance = 0.6f;
-    [SerializeField] private float ledgeSlipSpeed = 4f;
     private void InitializeDimensions() {
         desertInfo = new DimensionInfo {
             name = "Desert",
@@ -517,7 +498,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         fresh.dashNum = 3;
         fresh.timeToNextDash = DashRegenTime;
         fresh.lastGroundedHeight = -13;
-        fresh.currDimension = currDimension;
+        fresh.currDimension = simState.currDimension ?? "Desert";
         fresh.position = transform.position;
         fresh.controllerEnabled = true;
         fresh.canSprint = true;
@@ -539,7 +520,6 @@ public class PlayerMovement : TickNetworkBehaviour {
 
     public override void OnStartClient() {
         base.OnStartClient();
-        networkManager = InstanceFinder.NetworkManager;
         Application.targetFrameRate = -1;
 
         if (IsOwner) {
@@ -588,9 +568,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             HealthController.updateHealth();
             if (localShooting != null) localShooting.reloadNum = 30;
             GunThingAnim.movingState = false;
-            dashes = 0;
             if (localSpawner != null) localSpawner.RequestBuildReset();
-            lastGroundedHeight = -13;
             currentCameraRotationX = 0;
             currentCameraRotationY = 0;
             playerCamera.transform.localEulerAngles = Vector3.zero;
@@ -636,7 +614,13 @@ public class PlayerMovement : TickNetworkBehaviour {
     private IEnumerator ResumeAfterMigration() {
         if (!global::SceneManager.Instance.TryGetActiveScene(global::SceneManager.DesertScene, out _)) yield return WaitForDesert();
         ChangeScene(global::SceneManager.DesertScene, desertInfo);
-        while (arrivalPending) yield return null;
+        restoringMigration = true;
+        StartCoroutine(FinishMigration());
+    }
+
+    private IEnumerator FinishMigration() {
+        do yield return null; while (arrivalPending);
+        restoringMigration = false;
         RestoreMigrationPosition();
     }
 
@@ -804,6 +788,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         global::SceneManager.SceneLoaded -= OnSceneLoadedAsOwner;
     }
 
+    private bool restoringMigration;
     private static Vector3 migrationPosition;
     private static float migrationYaw;
     private static float migrationPositionTime = float.NegativeInfinity;
@@ -892,7 +877,7 @@ public class PlayerMovement : TickNetworkBehaviour {
             }
         }
         if (found) {
-            floorNormal = lowestHit.normal;
+            Vector3 floorNormal = lowestHit.normal;
             floorCollider = lowestHit.collider;
             if (Vector3.Angle(Vector3.up, floorNormal) <= characterController.slopeLimit) return (true, floorNormal);
 
@@ -907,9 +892,8 @@ public class PlayerMovement : TickNetworkBehaviour {
             }
             return (false, floorNormal);
         }
-        floorNormal = Vector3.up;
         floorCollider = null;
-        return (false, floorNormal);
+        return (false, Vector3.up);
     }
 
     private void OnDrawGizmos()
@@ -922,8 +906,6 @@ public class PlayerMovement : TickNetworkBehaviour {
         Gizmos.DrawWireSphere(origin, radius);
     }
 
-    private bool CanJump() { return isGrounded; }
-
     private void Update() {
         if (ServerController.serverAnimationPlaying || !started
             || (PlayerMovement.Local == null || PlayerMovement.Local.Upgrades == null) || Shooting.Local == null || StaminaController.Local == null) {
@@ -935,10 +917,10 @@ public class PlayerMovement : TickNetworkBehaviour {
 
         CheckIfStuckAndMoveUp();
         bool dashDisabled = !canDash.Value;
-        if (dt != null && (dashes != displayedDashes || dashDisabled != displayedDashDisabled)) {
-            displayedDashes = dashes;
+        if (dt != null && (simState.dashNum != displayedDashes || dashDisabled != displayedDashDisabled)) {
+            displayedDashes = simState.dashNum;
             displayedDashDisabled = dashDisabled;
-            dt.text = dashDisabled ? "X" : dashes.ToString();
+            dt.text = dashDisabled ? "X" : simState.dashNum.ToString();
             dt.color = dashDisabled ? Color.red : dashTextColor;
         }
 
@@ -1042,7 +1024,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         public float DashForceMultiplier;
         public float DashRegenMultiplier;
         public float StaminaRegenMultiplier;
-        public bool CanSprint;
+        public bool Frozen;
 
         private uint _tick;
 
@@ -1083,6 +1065,14 @@ public class PlayerMovement : TickNetworkBehaviour {
         var respawnCheck = CheckRespawn(input, result, state);
         if (respawnCheck.respawned) return respawnCheck.newSimState;
 
+        if (input.Frozen) {
+            result.movement = Vector3.zero;
+            result.dashVector = Vector3.zero;
+            result.shotBoost = Vector3.zero;
+            result.jumpBufferTimer = 0f;
+            result.verticalVelocity = Mathf.Min(result.verticalVelocity, 0f);
+        }
+
         result.position = transform.position;
         result.groundedPrev = result.isGrounded;
         result.sprintingPrev = result.isSprinting;
@@ -1093,7 +1083,6 @@ public class PlayerMovement : TickNetworkBehaviour {
         var groundedPair = isGround();
         result.isGrounded = groundedPair.Item1;
         result.floorNormal = groundedPair.Item2;
-        onSlope = result.isGrounded && Vector3.Angle(Vector3.up, result.floorNormal) > 1f;
 
         if (input.Space) result.jumpBufferTimer = jumpBufferTime;
         else result.jumpBufferTimer = Mathf.Max(result.jumpBufferTimer - SimDelta, 0f);
@@ -1117,18 +1106,6 @@ public class PlayerMovement : TickNetworkBehaviour {
         simState = result;
         if (result.controllerEnabled) {
             characterController.Move((result.movement + result.slideMovement + Vector3.up * result.verticalVelocity + input.DashForceMultiplier * result.dashVector - result.shotBoost) * SimDelta);
-            isGrounded = simState.isGrounded;
-            groundedPrev = simState.groundedPrev;
-            fastAir = simState.fastAir;
-            isSprinting = simState.isSprinting;
-            movement = simState.movement;
-            slideMovement = simState.slideMovement;
-            jumpedLast = simState.jumpedLast;
-            jumpBufferTimer = simState.jumpBufferTimer;
-            dashVector = simState.dashVector;
-            lastGroundedHeight = simState.lastGroundedHeight;
-            currDimension = simState.currDimension;
-            shotBoost = simState.shotBoost;
         }
         return simState;
     }
@@ -1223,7 +1200,6 @@ public class PlayerMovement : TickNetworkBehaviour {
             result.verticalVelocity = newVelocityY;
             result.movement.y = 0f;
             result.jumpedLast = true;
-            resetPrev = false;
             if (result.isSprinting) result.fastAir = true;
         }
         bool onSteepSlope = Vector3.Angle(result.floorNormal, Vector3.up) > characterController.slopeLimit;
@@ -1349,7 +1325,6 @@ public class PlayerMovement : TickNetworkBehaviour {
                 SoundManager.Local.Play(SoundId.Dash, transform.position);
             result.verticalVelocity = launchForce;
             result.jumpedLast = true;
-            resetPrev = false;
             HealthController.noFDAnim = true;
         }
     }
@@ -1357,9 +1332,9 @@ public class PlayerMovement : TickNetworkBehaviour {
     {
 
 
-        if (IsOwner && input.Heal && !Shooting.Local.reloading && !CameraZoom.moving && !Shaker.shooting
-            && result.isGrounded && !result.isHealing && DamageControl.Local != null && DamageControl.Local.health.Value < 180.0f)
-            StartCoroutine(stationaryHealing());
+        result.isHealing = input.Heal && result.isGrounded;
+        if (IsOwner && !_simReplaying && result.isHealing && healRoutine == null)
+            healRoutine = StartCoroutine(stationaryHealing());
 
         if (input.Sprint && result.isGrounded && result.canSprint && !input.Aim) {
             result.isSprinting = true;
@@ -1380,7 +1355,7 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     private void ManageSprintState(MoveInput input, ref ServerOutput result) {
-        if (!input.CanSprint) result.fastAir = false;
+        if (!result.canSprint) result.fastAir = false;
 
         if (result.sprintingPrev && result.groundedPrev && !result.isGrounded) {
             result.fastAir = true;
@@ -1476,7 +1451,6 @@ public class PlayerMovement : TickNetworkBehaviour {
                 simState.fastAir = false;
                 SetServerLanded();
             }
-            resetPrev = false;
         }
 
         onScreenPlatform = IsOnScreenPlatform(hit.gameObject.name, hit.normal);
@@ -1678,10 +1652,6 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (localShooting != null) localShooting.reloadNum = 30;
         GunThingAnim.movingState = false;
         transform.localEulerAngles = Vector3.zero;
-        if (dashRoutine != null) {
-            StopCoroutine(dashRoutine);
-            dashRoutine = null;
-        }
         dashFOV = 0f;
         pendingLanding = false;
         airTime = 0f;
@@ -1728,10 +1698,10 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (global::SceneManager.Instance.InCombatScene && combatSceneLight != null)
             combatSceneLight.transform.localScale = (target.name == "Desert") ? Vector3.one * 150f : Vector3.zero;
         teleportReadyTime = Time.time + 2f + DamageControl.TeleportProtectionTime;
-        StartCoroutine(teleTrue());
         transferring = false;
         RetroDither.isTeleporting = true;
         if (IsServerInitialized && global::SceneManager.Instance.TryGetHostScene(target.scene, out Scene hostScene)) EnterHostScene(hostScene);
+        StartCoroutine(teleTrue());
         simState.position = destination.position + new Vector3(0f, heightOffset, 0f);
         transform.position = simState.position;
         characterController.enabled = true;
@@ -1787,7 +1757,6 @@ public class PlayerMovement : TickNetworkBehaviour {
         transform.position = position;
         if (sceneReady) EnterHostScene(hostScene);
         characterController.enabled = sceneReady;
-        currDimension = dimensionName;
         simState.currDimension = dimensionName;
         simState.position = position;
         simState.controllerEnabled = sceneReady;
@@ -1816,6 +1785,40 @@ public class PlayerMovement : TickNetworkBehaviour {
         ServerManager.Objects.RebuildObservers(NetworkObject);
         if (global::SceneManager.Instance.IsHostScene(previous))
             SceneManager.RemoveConnectionsFromScene(new[] { Owner }, previous);
+        ResumeAfterSceneMove();
+    }
+
+    private void ResumeAfterSceneMove() {
+        GetComponent<DamageControl>().ResumeAfterSceneMove();
+        GetComponent<ObjectSpawner>().ResumeAfterSceneMove();
+        GetComponent<ChangeMat>().ResumeAfterSceneMove();
+        GetComponent<Shooting>().ResumeAfterSceneMove();
+        if (!IsOwner) return;
+
+        sc.ResumeAfterSceneMove();
+        serverController.ResumeAfterSceneMove();
+        Upgrades.ResumeAfterSceneMove();
+
+        invulnerableRoutine = null;
+        if (healRoutine != null) StopCoroutine(healRoutine);
+        healRoutine = null;
+        healParticles.healing = false;
+        landingCameraOffset = Vector3.zero;
+        ResetGunPoseLerps();
+        if (restoringMigration) StartCoroutine(FinishMigration());
+    }
+
+    private void ResetGunPoseLerps() {
+        lerpingWalk = false;
+        lerpingWalkDone = false;
+        lerpingWalkEnd = false;
+        lerpingWalkDoneEnd = false;
+        lerpingAim = false;
+        lerpingAimDone = false;
+        lerpingAimEnd = false;
+        lerpingAimDoneEnd = false;
+        lerpingJump = false;
+        jumpOffsetTwo = 0f;
     }
 
     [ServerRpc]
@@ -2003,20 +2006,20 @@ public class PlayerMovement : TickNetworkBehaviour {
 
     IEnumerator stationaryHealing() {
         elapsedHealTime = 0f;
-        while (elapsedHealTime < DamageControl.HealChannelTime / PlayerMovement.Local.Upgrades.regenSpeedMultiplier.Value) {
-            healParticles.healing = true;
-            if (!(Input.GetKey(KeyCode.Q) && !CameraZoom.moving && !Shaker.shooting
-                  && DamageControl.Local != null && DamageControl.Local.health.Value < 180.0f && isGrounded && !Shooting.Local.reloading)) {
-                healParticles.healing = false;
-                yield break;
-            }
+        healParticles.healing = true;
+        yield return null;
+        while (simState.isHealing) {
             elapsedHealTime += Time.deltaTime;
+            if (elapsedHealTime >= DamageControl.HealChannelTime / Upgrades.regenSpeedMultiplier.Value) {
+                elapsedHealTime = 0f;
+                if (DamageControl.Local != null) DamageControl.Local.ServerHeal();
+                if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Heal);
+                HealthController.healAnim = true;
+            }
             yield return null;
         }
         healParticles.healing = false;
-        if (DamageControl.Local != null) DamageControl.Local.ServerHeal();
-        if (SoundManager.Local != null) SoundManager.Local.PlayUi(SoundId.Heal);
-        HealthController.healAnim = true;
+        healRoutine = null;
     }
 
     public void ReplayAimLerp() {
@@ -2164,14 +2167,12 @@ public class PlayerMovement : TickNetworkBehaviour {
     }
 
     IEnumerator jumpLerpTwo() {
-        lerpingJumpTwo = true;
         float time = 0;
         while (time < 0.175f) {
             jumpOffsetTwo = Mathf.Sin(Mathf.PI * time / 0.175f);
             time += Time.deltaTime;
             yield return null;
         }
-        lerpingJumpTwo = false;
         jumpOffsetTwo = 0;
     }
 

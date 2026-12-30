@@ -109,7 +109,7 @@ Material:
     - _OutlineDistanceScale: 1
     - _OutlineLightModulation: 2
     - _OutlineScaleStartDistance: 0
-    - _OutlineSize: 0.004
+    - _OutlineSize: 0
     - _Parallax: 0.02
     - _RampLevels: 4
     - _RimAlpha: 0.5
@@ -142,6 +142,7 @@ Material:
     - _UseFlatShading: 1
     - _UseFresnelDots: 0
     - _UseHighlightDots: 0
+    - _UseGradients: 0
     - _UseRimBands: 1
     - _UseRimHatch: 0
     - _UseShadowBands: 1

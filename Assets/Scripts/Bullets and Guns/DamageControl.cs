@@ -169,6 +169,8 @@ public class DamageControl : NetworkBehaviour
         SetBodyVisible(true);
     }
 
+    public void RefreshBodyVisibility() => SetBodyVisible(bodyAlive && revealRoutine == null);
+
     private void SetBodyVisible(bool visible)
     {
         if (damageCollider != null) damageCollider.enabled = visible;
@@ -338,6 +340,19 @@ public class DamageControl : NetworkBehaviour
         yield return new WaitForSeconds(TeleportProtectionTime);
         teleportProtectionRoutine = null;
         teleportProtected.Value = false;
+    }
+
+    public void ResumeAfterSceneMove()
+    {
+        if (IsServerInitialized)
+        {
+            spawnProtectionFailsafe = null;
+            teleportProtectionRoutine = null;
+            if (spawnProtected.Value) GrantSpawnProtection();
+            if (teleportProtected.Value) GrantTeleportProtection();
+        }
+        if (revealRoutine != null) revealRoutine = StartCoroutine(RevealBody());
+        if (blinkRoutine != null) blinkRoutine = StartCoroutine(BlinkWhileProtected());
     }
 
     private void OnProtectionChanged(bool prev, bool next, bool asServer)

@@ -99,6 +99,11 @@ public class ObjectSpawner : NetworkBehaviour
         base.OnStopServer();
     }
 
+    public void ResumeAfterSceneMove()
+    {
+        if (_supportLoopOwner == this) StartCoroutine(CheckSupportLoop());
+    }
+
     private static bool _claimSetInitialized;
 
     public override void OnStartClient()
@@ -210,6 +215,7 @@ public class ObjectSpawner : NetworkBehaviour
 
         if (!IsOwner) return;
         if (PlayerMovement.Local == null || PlayerMovement.Local.dead || !PlayerMovement.Local.CanBuild) return;
+        if (ServerController.serverAnimationPlaying) return;
         if (Camera.main == null) return;
 
         Vector3 camPos = Camera.main.transform.position;
