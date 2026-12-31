@@ -845,6 +845,8 @@ public class PlayerMovement : TickNetworkBehaviour {
             started = false;
         }
         global::SceneManager.SceneLoaded -= OnSceneLoadedAsOwner;
+        Transform playerBody = transform.Find("PlayerBody");
+        if (playerBody != null) playerBody.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
         base.OnStopClient();
         if (borderInstance != null) Destroy(borderInstance.gameObject);
         if (_borderMaterials != null) {
@@ -1107,6 +1109,7 @@ public class PlayerMovement : TickNetworkBehaviour {
         if (result.controllerEnabled) {
             characterController.Move((result.movement + result.slideMovement + Vector3.up * result.verticalVelocity + input.DashForceMultiplier * result.dashVector - result.shotBoost) * SimDelta);
         }
+        simState.position = transform.position;
         return simState;
     }
 
