@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using System.Linq;
 using FishNet;
+using FishNet.Component.Prediction;
 using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
@@ -450,7 +451,6 @@ public class Shooting : NetworkBehaviour
             if (casingAnim != null)
                 casingAnim.OnReturnToPool = () => _casingPool.Return(casing, _casingPoolRoot);
         }
-        Debug.Log("Spawning non-cam casing");
         ServerSpawnShotEffects();
     }
 
@@ -534,6 +534,7 @@ public class Shooting : NetworkBehaviour
             GameObject bulletGO = Instantiate(bulletPrefab, bulletPosition, Quaternion.LookRotation(fireDirection));
             Rigidbody  bulletRb = bulletGO.GetComponent<Rigidbody>();
             if (bulletRb != null) bulletRb.linearVelocity = fireDirection * speed + shooterVelocity;
+            bulletGO.AddComponent<OfflineRigidbody>();
 
             CollisionControl bulletControl = bulletGO.GetComponentInChildren<CollisionControl>();
             if (bulletControl != null) bulletControl.InitLocal(NetworkObject, origin, maxRange);
