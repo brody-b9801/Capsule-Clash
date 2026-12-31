@@ -226,7 +226,7 @@ public class NetworkHudCanvases : MonoBehaviour
     {
         if (_networkManager == null)
             return;
-        _loadingCanvas.SetActive(false);
+        if (_loadingCanvas != null) _loadingCanvas.SetActive(false);
         _networkManager.ServerManager.OnServerConnectionState -= ServerManager_OnServerConnectionState;
         _networkManager.ClientManager.OnClientConnectionState -= ClientManager_OnClientConnectionState;
         if (localTesting) return;
