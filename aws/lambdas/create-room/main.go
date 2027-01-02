@@ -4,16 +4,26 @@ import (
 	"encoding/json"
     "context"
 	"math/big"
-	"crypto/rand"
+	"crypto/rand"  
+	"log"
+	"strconv"
+	"time"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
     "github.com/aws/aws-lambda-go/lambda"
 	"github.com/aws/aws-lambda-go/events"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 )
+
+var db *dynamodb.Client
 
 const readableChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const codeLength = 5
  
 type RequestStructure struct {
 	SteamTicket string
+	IsPrivate bool
 }
 
 func HandleRequest(ctx context.Context, req events.APIGatewayV2HTTPRequest) (events.APIGatewayV2HTTPResponse, error) {
@@ -28,6 +38,20 @@ func HandleRequest(ctx context.Context, req events.APIGatewayV2HTTPRequest) (eve
 		id, err := GenerateRoomId(codeLength)
 		if (err != nil) {
 			return CreateResponse(500, "", "Failed to generate room code")
+		}
+		_, err = db.PutItem(ctx, &dynamodb.PutItemInput{
+			TableName: aws.String("RoomList"),
+			Item: map[string]types.AttributeValue{
+					"roomKey":   &types.AttributeValueMemberS{Value: id},
+					"isPrivate": &types.AttributeValueMemberBOOL{Value: body.IsPrivate},
+					"expiresAt": &types.AttributeValueMemberN{Value:strconv.FormatInt(time.Now().Add(24*time.Hour).Unix(), 10)},
+			},
+			ConditionExpression: aws.String("attribute_not_exists(roomKey)"),
+		})
+
+		if (err != nil) {
+			log.Printf("PutItem failed: %v", err)
+			return CreateResponse(500, "", "Failed to write to DynamoDB")
 		}
  		return CreateResponse(202, id, "Success")
 	}
@@ -55,7 +79,7 @@ func GenerateRoomId(length int) (string, error) {
 	for i := 0; i < length; i++ {
 		index, err := rand.Int(rand.Reader, big.NewInt(int64(len(readableChars))))
 		if (err != nil) {
-			return "", nil
+			return "", err
 		}
 		res[i] = readableChars[index.Int64()]
 	}
@@ -63,5 +87,10 @@ func GenerateRoomId(length int) (string, error) {
 }
 
 func main() {
+	cfg, err := config.LoadDefaultConfig(context.Background())
+	if (err != nil) {
+		log.Fatalf("Failed to load AWS config: %v", err)
+	}
+	db = dynamodb.NewFromConfig(cfg)
     lambda.Start(HandleRequest)
 }
