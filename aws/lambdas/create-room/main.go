@@ -3,9 +3,14 @@ package main
 import (
 	"encoding/json"
     "context"
+	"math/big"
+	"crypto/rand"
     "github.com/aws/aws-lambda-go/lambda"
 	"github.com/aws/aws-lambda-go/events"
 )
+
+const readableChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const codeLength = 5
  
 type RequestStructure struct {
 	SteamTicket string
@@ -20,8 +25,11 @@ func HandleRequest(ctx context.Context, req events.APIGatewayV2HTTPRequest) (eve
 		} else if (!IsValidTicket(body.SteamTicket)) {
 			return CreateResponse(400, "", "Invalid Steam Auth Ticket")
 		}
-		id := GenerateRoomId()
-		return CreateResponse(202, id, "Success")
+		id, err := GenerateRoomId(codeLength)
+		if (err != nil) {
+			return CreateResponse(500, "", "Failed to generate room code")
+		}
+ 		return CreateResponse(202, id, "Success")
 	}
 	return CreateResponse(405, "", "Method not allowed")
 }
@@ -42,8 +50,16 @@ func CreateResponse(status int, id string, message string) (events.APIGatewayV2H
 	}, nil
 }
  
-func GenerateRoomId() string {
-	return "temp"
+func GenerateRoomId(length int) (string, error) {
+	res := make([]byte, length)
+	for i := 0; i < length; i++ {
+		index, err := rand.Int(rand.Reader, big.NewInt(int64(len(readableChars))))
+		if (err != nil) {
+			return "", nil
+		}
+		res[i] = readableChars[index.Int64()]
+	}
+	return string(res), nil
 }
 
 func main() {
